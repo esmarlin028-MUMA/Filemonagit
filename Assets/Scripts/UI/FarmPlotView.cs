@@ -5,7 +5,8 @@ using UnityEngine;
 public sealed class FarmPlotView : MonoBehaviour
 {
     [SerializeField] private VisualCatalog catalog;
-    private FarmPlot plot;
+    [SerializeField] private FarmPlot plot;
+    [SerializeField] private SpriteRenderer pestIndicator;
     private SpriteRenderer target;
     private PlotFeedback feedback;
     private bool wasWatered;
@@ -13,7 +14,8 @@ public sealed class FarmPlotView : MonoBehaviour
 
     private void OnEnable()
     {
-        plot = GetComponentInParent<FarmPlot>();
+        if (plot == null)
+            plot = GetComponentInParent<FarmPlot>();
         target = GetComponent<SpriteRenderer>();
         if (catalog == null)
             catalog = VisualCatalog.LoadDefault();
@@ -29,8 +31,12 @@ public sealed class FarmPlotView : MonoBehaviour
     {
         if (plot != null)
             plot.Changed -= Refresh;
-        feedback.ResetVisual();
-        target.enabled = false;
+        if (feedback != null)
+            feedback.ResetVisual();
+        if (target != null)
+            target.enabled = false;
+        if (pestIndicator != null)
+            pestIndicator.enabled = false;
     }
 
     private void Refresh()
@@ -64,5 +70,7 @@ public sealed class FarmPlotView : MonoBehaviour
         }
         target.sprite = sprite;
         target.enabled = sprite != null;
+        if (pestIndicator != null && pestIndicator != target)
+            pestIndicator.enabled = wasPlanted && plot.HasPests;
     }
 }
