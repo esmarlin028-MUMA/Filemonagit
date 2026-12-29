@@ -43,7 +43,24 @@ En cada variante, asigna el sprite seco a `Sprite` y el húmedo a `Watered Sprit
 Sin imágenes asignadas, la vista genera pixel art temporal. Al regar hay un pulso de
 0,18 s y al cosechar se desvanece una copia luminosa durante 0,24 s.
 
-En Play Mode de MainTest, usa **Filomena → Probar parcela en MainTest** para ver la
-secuencia de 5,5 segundos. Fuera de Play Mode, **Filomena → Crear Animator de riego**
+Fuera de Play Mode, **Filomena → Crear Animator de riego**
 genera un controlador editable para las vistas a escala local unitaria. Sin controlador
 se usa el pulso por código. Desactiva PlotFeedback si solo quieres revisar los sprites.
+
+## Prueba de un solo ciclo en MainTest
+
+En Play Mode abre **Filomena → Probar parcela en MainTest**, vuelve a la ventana Game
+y pulsa Enter para ejecutar la acción indicada. Siembra una vez y repite dos veces
+la secuencia de regar y simular un día. Cosecha y cocina la sopa. Cada pulsación durante
+la receta simula el éxito de una fase. El HUD debe indicar 30 puntos al emplatar
+(25 de base y 5 por un grupo agrícola). Enter permite repetir la prueba.
+
+La parcela usa días locales. El reloj general sigue a su velocidad habitual. La receta
+temporal usa la referencia y calidad de la cosecha. Al salir de Play Mode se descartan
+los datos de prueba.
+
+Los sprites miden 16 × 18 píxeles a 16 PPU con filtrado Point. La cámara ortográfica
+usa una ampliación entera de los píxeles en reposo. En la capa Default el cultivo usa
+orden 10, el destello 11 y la comida 12. El Canvas Overlay se escala desde 1920 × 1080
+con un peso de 0,5 por eje. Comprueba que el aviso superior, las barras y la receta
+dejen libre el centro de la pantalla.

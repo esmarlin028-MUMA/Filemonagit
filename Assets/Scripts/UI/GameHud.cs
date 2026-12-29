@@ -134,6 +134,12 @@ public sealed class GameHud : MonoBehaviour
     }
 
 #if UNITY_EDITOR
+    internal void ClearLoopResult()
+    {
+        CancelInvoke(nameof(HideCooking));
+        HideCooking();
+    }
+
     internal Text CreateLoopHint()
     {
         var panel = Panel("Prueba de tomate", new Vector2(.5f, 1), new Vector2(0, -36), new Vector2(520, 98));
@@ -201,14 +207,15 @@ public sealed class GameHud : MonoBehaviour
         font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         root = Stretch(transform, "Filomena HUD");
         var card = Panel("Estado", new Vector2(0, 1), new Vector2(24, -24), new Vector2(420, 280));
-        calendar = Label(card, "Capítulo", 12, 38, 23);
-        finances = Label(card, "Economía", 50, 35, 21);
+        calendar = Label(card, "Capítulo", 12, 38, 25);
+        finances = Label(card, "Economía", 50, 35, 24);
         Color[] colors = { new Color32(235, 130, 139, 255), new Color32(237, 183, 76, 255),
             new Color32(93, 186, 157, 255), new Color32(173, 139, 219, 255) };
         for (int i = 0; i < 4; i++)
         {
             int top = 90 + i * 44;
-            labels[i] = Label(card, Names[i], top, 28, 19);
+            labels[i] = Label(card, Names[i], top - 3, 32, 22);
+            labels[i].fontStyle = FontStyle.Bold;
             var track = Strip(card, "Fondo", top + 29, 8);
             track.gameObject.AddComponent<Image>().color = new Color32(228, 219, 207, 255);
             bars[i] = Stretch(track, "Valor");

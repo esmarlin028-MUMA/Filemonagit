@@ -12,6 +12,7 @@ internal sealed class PlotPreview : MonoBehaviour
     private RecipeData soup;
     private FarmPlot plot;
     private CookingSessionManager kitchen;
+    private GameHud hud;
     private SpriteRenderer food;
     private Sprite fruit, bowl;
     private Text hint;
@@ -33,7 +34,7 @@ internal sealed class PlotPreview : MonoBehaviour
     private void Start()
     {
         kitchen = FindFirstObjectByType<CookingSessionManager>();
-        var hud = FindFirstObjectByType<GameHud>();
+        hud = FindFirstObjectByType<GameHud>();
         if (hud == null || kitchen == null || kitchen.IsActive)
         {
             Destroy(gameObject);
@@ -73,6 +74,7 @@ internal sealed class PlotPreview : MonoBehaviour
 
     private void Restart()
     {
+        hud.ClearLoopResult();
         food.sprite = null;
         step = 0;
         Prompt("Tomate", "Sembrar");
@@ -128,12 +130,14 @@ internal sealed class PlotPreview : MonoBehaviour
                 break;
             case 7:
             case 8:
-            case 9:
                 if (!kitchen.TryResolvePhase(true)) return;
-                if (step == 9) return;
                 if (step == 8) food.sprite = bowl;
                 Prompt("Preparación", step == 7 ? "Cocer" : "Emplatar");
                 break;
+            case 9:
+                // Finish runs synchronously and owns the result prompt.
+                kitchen.TryResolvePhase(true);
+                return;
             case 10:
                 Restart();
                 return;
@@ -154,20 +158,20 @@ internal sealed class PlotPreview : MonoBehaviour
     private static Sprite MakeSoup()
     {
         var pixels = new Color32[16 * 18];
-            string[] rows = {
-                ".....w....w.....", "....w....w......", ".....w....w.....",
-                "...##########...", ".##wwwwwwwwww##.", "#wrryrrggrrryrw#",
-                "#wrrrrrgyrrrrrw#", ".#wwwwwwwwwwww#.", "..#bbbbbbbbbb#..",
-                "...#bbbbbbbb#...", "....#wwwwww#....", ".....######....."
-            };
-            Color32[] palette = { new(50,43,66,255), new(255,248,229,255), new(229,72,56,255),
-                new(247,184,78,255), new(94,175,92,255), new(96,191,187,255) };
-            for (int y = 0; y < rows.Length; y++)
-            for (int x = 0; x < rows[y].Length; x++)
-            {
-                int index = "#wrygb".IndexOf(rows[y][x]);
-                if (index >= 0) pixels[(14-y)*16+x] = palette[index];
-            }
+        string[] rows = {
+            ".....w....w.....", "....w....w......", ".....w....w.....",
+            "...##########...", ".##wwwwwwwwww##.", "#wrryrrggrrryrw#",
+            "#wrrrrrgyrrrrrw#", ".#wwwwwwwwwwww#.", "..#bbbbbbbbbb#..",
+            "...#bbbbbbbb#...", "....#wwwwww#....", ".....######....."
+        };
+        Color32[] palette = { new(50,43,66,255), new(255,248,229,255), new(229,72,56,255),
+            new(247,184,78,255), new(94,175,92,255), new(96,191,187,255) };
+        for (int y = 0; y < rows.Length; y++)
+        for (int x = 0; x < rows[y].Length; x++)
+        {
+            int index = "#wrygb".IndexOf(rows[y][x]);
+            if (index >= 0) pixels[(14-y)*16+x] = palette[index];
+        }
         return PlotSprites.Create(pixels);
     }
 
