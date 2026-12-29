@@ -113,6 +113,14 @@ public sealed class CountrysideMap : MonoBehaviour
         if (!Road(x + 1, y)) edges |= 2;
         if (!Road(x, y - 1)) edges |= 4;
         if (!Road(x - 1, y)) edges |= 8;
+        // Inside a bend, the missing diagonal needs its own grassy corner.
+        if (edges == 0 && y != 13)
+        {
+            if (!Road(x + 1, y + 1)) return 72;
+            if (!Road(x + 1, y - 1)) return 73;
+            if (!Road(x - 1, y - 1)) return 74;
+            if (!Road(x - 1, y + 1)) return 75;
+        }
         return 56 + edges;
     }
 
@@ -143,7 +151,7 @@ public sealed class CountrysideMap : MonoBehaviour
             field.SetTile(new Vector3Int(x + 2, y + 3), Terrain(id));
             int crop = x < 6 ? x / 2 : y < 2 ? 3 : 4;
             var plant = Slice(crops[crop], 904, 128, 120);
-            Prop(names[crop], plant, x + 2.5f, y + 3.5f).localScale = Vector3.one * .5f;
+            Prop(names[crop], plant, x + 2.5f, y + 3.125f).localScale = Vector3.one * .5f;
         }
 
         Vector2Int[] tufts = {
@@ -202,11 +210,13 @@ public sealed class CountrysideMap : MonoBehaviour
         {
             var canopy = x == 1 || x == 35 ? cherry : tree;
             float bottom = Height - canopy.rect.height / TileSize;
-            Prop("Árbol", canopy, x, bottom);
+            var trunk = Prop("Árbol", canopy, x, bottom);
+            if (x == 35) trunk.GetComponent<SpriteRenderer>().flipX = true;
             Block("Tronco", x, bottom + .48f, .8f, .6f);
         }
 
-        Block("Norte", Width / 2f, Height + .5f, Width, 1);
+        // Keep the character's head on screen when the feet reach the north edge.
+        Block("Norte", Width / 2f, Height - 1f, Width, 1);
         Block("Sur", Width / 2f, -.5f, Width, 1);
         Block("Este", Width + .5f, Height / 2f, 1, Height);
         Block("Oeste", -.5f, Height / 2f, 1, Height);
@@ -257,7 +267,9 @@ public sealed class CountrysideMap : MonoBehaviour
     {
         if (tiles.TryGetValue(index, out var tile)) return tile;
         tile = ScriptableObject.CreateInstance<Tile>();
-        tile.sprite = Slice(index % 8 * TileSize, index / 8 * TileSize, TileSize, TileSize, true);
+        tile.sprite = index >= 72
+            ? Slice(528 + (index - 72) * TileSize, 816, TileSize, TileSize, true)
+            : Slice(index % 8 * TileSize, index / 8 * TileSize, TileSize, TileSize, true);
         tile.colliderType = Tile.ColliderType.None;
         tiles.Add(index, tile);
         owned.Add(tile);
