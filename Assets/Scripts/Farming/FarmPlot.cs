@@ -74,7 +74,7 @@ public sealed class FarmPlot : MonoBehaviour
         return true;
     }
 
-    private void AdvanceDay()
+    internal void AdvanceDay()
     {
         if (!IsWatered)
             return;

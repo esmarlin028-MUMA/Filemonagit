@@ -36,3 +36,14 @@ general del cultivo. Una parcela vacía queda sin sprite.
 
 `MainTest` añade un hijo con `FarmPlotView` a cada parcela presente al cargar la escena.
 Para parcelas creadas después, añade el componente a un hijo con su propio SpriteRenderer.
+
+## Riego y cosecha
+
+En cada variante, asigna el sprite seco a `Sprite` y el húmedo a `Watered Sprite`.
+Sin imágenes asignadas, la vista genera pixel art temporal. Al regar hay un pulso de
+0,18 s y al cosechar se desvanece una copia luminosa durante 0,24 s.
+
+En Play Mode de MainTest, usa **Filomena → Probar parcela en MainTest** para ver la
+secuencia de 5,5 segundos. Fuera de Play Mode, **Filomena → Crear Animator de riego**
+genera un controlador editable para las vistas a escala local unitaria. Sin controlador
+se usa el pulso por código. Desactiva PlotFeedback si solo quieres revisar los sprites.

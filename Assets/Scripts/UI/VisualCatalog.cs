@@ -13,21 +13,25 @@ public sealed class VisualCatalog : ScriptableObject
         public Stage stage;
         public CropQuality quality;
         public Sprite sprite;
+        public Sprite wateredSprite;
     }
 
     [SerializeField] private CropVariant[] variants = Array.Empty<CropVariant>();
 
-    public Sprite CropSprite(CropData crop, Stage stage, CropQuality quality)
+    public Sprite CropSprite(CropData crop, Stage stage, CropQuality quality, bool watered = false)
     {
         Sprite normal = null;
         foreach (var variant in variants)
         {
-            if (variant.crop != crop || variant.stage != stage || variant.sprite == null)
+            if (variant.crop != crop || variant.stage != stage)
+                continue;
+            Sprite sprite = watered && variant.wateredSprite != null ? variant.wateredSprite : variant.sprite;
+            if (sprite == null)
                 continue;
             if (variant.quality == quality)
-                return variant.sprite;
+                return sprite;
             if (variant.quality == CropQuality.Normal)
-                normal = variant.sprite;
+                normal = sprite;
         }
         if (normal != null)
             return normal;
