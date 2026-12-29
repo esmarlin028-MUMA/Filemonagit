@@ -12,9 +12,9 @@ public sealed class TimeManager : MonoBehaviour
     public const int EndHour = 22;
     private const double SecondsPerHour = 360.0 / (EndHour - StartHour);
 
-    public event Action<DayPhase> PhaseChanged;
+    public event Action<DayPhase> OnPhaseChanged;
     public event Action<int> HourChanged;
-    public event Action DayEnded;
+    public event Action OnDayEnded;
 
     public Month CurrentMonth { get; private set; } = Month.Abril;
     public int Day { get; private set; } = 1;
@@ -56,7 +56,7 @@ public sealed class TimeManager : MonoBehaviour
                 continue;
 
             // Listeners see the closing date at 22:00 and can stop the calendar.
-            DayEnded?.Invoke();
+            OnDayEnded?.Invoke();
             if (IsStopped || CalendarEnded)
             {
                 StopClock();
@@ -83,6 +83,6 @@ public sealed class TimeManager : MonoBehaviour
         Hour = hour;
         HourChanged?.Invoke(hour);
         if (Phase != previous)
-            PhaseChanged?.Invoke(Phase);
+            OnPhaseChanged?.Invoke(Phase);
     }
 }

@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-[RequireComponent(typeof(TimeManager))]
+[RequireComponent(typeof(TimeManager), typeof(PlayerStats))]
 [DisallowMultipleComponent]
 public sealed class GameManager : MonoBehaviour
 {
@@ -9,7 +9,8 @@ public sealed class GameManager : MonoBehaviour
 
     public TimeManager Clock { get; private set; }
     public int CurrentChapter => (int)Clock.CurrentMonth;
-    public int Money { get; private set; } = 300;
+    public PlayerStats Stats { get; private set; }
+    public int Money => Stats.Money;
     public int Debt { get; private set; }
     public string EndingId { get; private set; }
     public bool HasEnded => EndingId != null;
@@ -22,17 +23,18 @@ public sealed class GameManager : MonoBehaviour
     private void Awake()
     {
         Clock = GetComponent<TimeManager>();
+        Stats = GetComponent<PlayerStats>();
         Debt = initialDebt;
     }
 
     private void OnEnable()
     {
-        Clock.DayEnded += OnDayEnded;
+        Clock.OnDayEnded += OnDayEnded;
     }
 
     private void OnDisable()
     {
-        Clock.DayEnded -= OnDayEnded;
+        Clock.OnDayEnded -= OnDayEnded;
     }
 
     public void SetFinances(int money, int debt)
@@ -42,8 +44,8 @@ public sealed class GameManager : MonoBehaviour
         if (debt < 0)
             throw new ArgumentOutOfRangeException(nameof(debt));
 
-        Money = money;
         Debt = debt;
+        Stats.ModifyMoney(money - Money);
         CheckDefeat();
     }
 
