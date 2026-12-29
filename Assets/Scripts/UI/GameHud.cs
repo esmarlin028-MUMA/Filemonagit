@@ -133,6 +133,15 @@ public sealed class GameHud : MonoBehaviour
         }
     }
 
+#if UNITY_EDITOR
+    internal Text CreateLoopHint()
+    {
+        var panel = Panel("Prueba de tomate", new Vector2(.5f, 1), new Vector2(0, -36), new Vector2(520, 98));
+        panel.SetAsFirstSibling();
+        return Label(panel, "Paso", 4, 90, 27);
+    }
+#endif
+
     private void RefreshCalendar(int hour)
     {
         calendar.text = $"{clock.CurrentMonth}   ·   Día {clock.Day}   ·   Meta {ChapterData.TargetFor(clock.CurrentMonth)} pts";
