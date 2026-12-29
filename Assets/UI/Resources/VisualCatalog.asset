@@ -1,0 +1,80 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-2576668237767738368
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cdfd8d3a3ce8af042836fc96e80bd784, type: 3}
+  m_Name: Receta de prueba
+  m_EditorClassIdentifier: 
+  recipeName: 
+  basePoints: 15
+  requiredIngredients: []
+  allowsSpecialMeat: 0
+  allowsBloodWine: 0
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dcdb4921cacbf32469d5740d992d5b55, type: 3}
+  m_Name: VisualCatalog
+  m_EditorClassIdentifier: 
+  variants: []
+  chapters:
+  - data: {fileID: 3466244573670783589}
+    visual:
+      sprite: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
+      prefab: {fileID: 0}
+  crops:
+  - data: {fileID: 8811797023201628563}
+    visual:
+      sprite: {fileID: 10913, guid: 0000000000000000f000000000000000, type: 0}
+      prefab: {fileID: 0}
+  recipes:
+  - data: {fileID: -2576668237767738368}
+    visual:
+      sprite: {fileID: 10907, guid: 0000000000000000f000000000000000, type: 0}
+      prefab: {fileID: 0}
+--- !u!114 &3466244573670783589
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ac156c1d65184e24caa73ce3ed53cab2, type: 3}
+  m_Name: "Cap\xEDtulo de prueba"
+  m_EditorClassIdentifier: 
+  month: 1
+  theme: 
+  judgeName: 
+  specialModifiers: []
+--- !u!114 &8811797023201628563
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ee10f8dc422080149b13be548c161393, type: 3}
+  m_Name: Cultivo de prueba
+  m_EditorClassIdentifier: 
+  cropName: 
+  group: 0
+  growthDays: 1
+  seedCost: 0
+  baseValue: 0
