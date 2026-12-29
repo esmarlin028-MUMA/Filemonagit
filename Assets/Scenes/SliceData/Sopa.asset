@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cdfd8d3a3ce8af042836fc96e80bd784, type: 3}
+  m_Name: Sopa
+  m_EditorClassIdentifier: 
+  recipeName: Sopa de tomate
+  basePoints: 25
+  requiredIngredients:
+  - {fileID: 11400000, guid: 44420494ccfd70941ab25f467d7d7fa9, type: 2}
+  allowsSpecialMeat: 0
+  allowsBloodWine: 0
