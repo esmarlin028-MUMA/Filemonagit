@@ -29,7 +29,22 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dcdb4921cacbf32469d5740d992d5b55, type: 3}
   m_Name: VisualCatalog
   m_EditorClassIdentifier: 
-  variants: []
+  variants:
+  - crop: {fileID: 11400000, guid: 44420494ccfd70941ab25f467d7d7fa9, type: 2}
+    stage: 0
+    quality: 0
+    sprite: {fileID: 3518153835537176428, guid: 1549d087161c3234b9324c057c8edf7b, type: 3}
+    wateredSprite: {fileID: 0}
+  - crop: {fileID: 11400000, guid: 44420494ccfd70941ab25f467d7d7fa9, type: 2}
+    stage: 1
+    quality: 0
+    sprite: {fileID: 7034753908426639344, guid: d9d5a61b634c7964e9aabbc042780bcd, type: 3}
+    wateredSprite: {fileID: 0}
+  - crop: {fileID: 11400000, guid: 44420494ccfd70941ab25f467d7d7fa9, type: 2}
+    stage: 2
+    quality: 0
+    sprite: {fileID: 8849607364083798082, guid: 03800b873a9a139448284545ffd27479, type: 3}
+    wateredSprite: {fileID: 0}
   chapters:
   - data: {fileID: 3466244573670783589}
     visual:
@@ -39,6 +54,10 @@ MonoBehaviour:
   - data: {fileID: 8811797023201628563}
     visual:
       sprite: {fileID: 10913, guid: 0000000000000000f000000000000000, type: 0}
+      prefab: {fileID: 0}
+  - data: {fileID: 11400000, guid: 44420494ccfd70941ab25f467d7d7fa9, type: 2}
+    visual:
+      sprite: {fileID: 8849607364083798082, guid: 03800b873a9a139448284545ffd27479, type: 3}
       prefab: {fileID: 0}
   recipes:
   - data: {fileID: -2576668237767738368}
