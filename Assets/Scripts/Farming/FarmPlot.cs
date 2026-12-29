@@ -4,6 +4,7 @@ using UnityEngine;
 public sealed class FarmPlot : MonoBehaviour
 {
     [SerializeField] private TimeManager clock;
+    public event System.Action Changed;
 
     public CropData Crop { get; private set; }
     public int GrowthDaysCompleted { get; private set; }
@@ -39,6 +40,7 @@ public sealed class FarmPlot : MonoBehaviour
             return false;
 
         Crop = crop;
+        Changed?.Invoke();
         return true;
     }
 
@@ -48,12 +50,16 @@ public sealed class FarmPlot : MonoBehaviour
             return false;
 
         IsWatered = true;
+        Changed?.Invoke();
         return true;
     }
 
     public void SetPests(bool present)
     {
-        HasPests = IsPlanted && present;
+        if (IsEmpty || HasPests == present)
+            return;
+        HasPests = present;
+        Changed?.Invoke();
     }
 
     public bool TryApplyForbiddenCompost()
@@ -64,18 +70,22 @@ public sealed class FarmPlot : MonoBehaviour
         HasForbiddenCompost = true;
         if (clock != null && clock.TryGetComponent(out EndingManager endings))
             endings.RegisterForbiddenAction();
+        Changed?.Invoke();
         return true;
     }
 
     private void AdvanceDay()
     {
-        if (IsPlanted && IsWatered && !HasPests && !IsMature)
+        if (!IsWatered)
+            return;
+        if (IsPlanted && !HasPests && !IsMature)
         {
             int remaining = Crop.GrowthDays - GrowthDaysCompleted;
             GrowthDaysCompleted += Mathf.Min(remaining, HasForbiddenCompost ? 2 : 1);
         }
 
         IsWatered = false;
+        Changed?.Invoke();
     }
 
     public bool TryHarvest(out CropData crop, out CropQuality quality)
@@ -92,6 +102,7 @@ public sealed class FarmPlot : MonoBehaviour
         IsWatered = false;
         HasPests = false;
         HasForbiddenCompost = false;
+        Changed?.Invoke();
         return true;
     }
 }

@@ -20,3 +20,19 @@ Añade `DataVisualView` al objeto que presenta el dato. Asigna `Image` para el H
 `World Sprite` para un SpriteRenderer o `Prefab Parent` para instanciar un prefab.
 Si dejas `Catalog` vacío se carga el catálogo predeterminado. Llama a `Show(ficha)`
 al cambiar la selección y a `Clear()` para retirar la representación.
+
+## Vistas reactivas
+
+Al cargar `MainTest`, `GameHud` se instala en el Canvas durante la ejecución. Reutiliza
+la sesión de cocina activa o añade un `CookingSessionManager` al objeto de los gestores.
+En otras escenas, añade `GameHud` al Canvas y asigna los gestores en el Inspector.
+El panel aparece al iniciar una receta, se oculta al descartarla y muestra la puntuación
+durante tres segundos al completarla. El cierre escucha `GameManager.GameEnded`.
+
+En el catálogo, añade filas en `Variants` para cada cultivo, etapa y calidad.
+La etapa es Semilla al plantar, Brote durante el crecimiento y Maduro al completar los días.
+Si falta una variante, se busca primero la calidad Normal de esa etapa y luego el sprite
+general del cultivo. Una parcela vacía queda sin sprite.
+
+`MainTest` añade un hijo con `FarmPlotView` a cada parcela presente al cargar la escena.
+Para parcelas creadas después, añade el componente a un hijo con su propio SpriteRenderer.

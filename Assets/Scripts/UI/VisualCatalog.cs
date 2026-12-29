@@ -4,6 +4,35 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "Filomena/Catálogo visual", fileName = "VisualCatalog")]
 public sealed class VisualCatalog : ScriptableObject
 {
+    public enum Stage { Semilla, Brote, Maduro }
+
+    [Serializable]
+    private struct CropVariant
+    {
+        public CropData crop;
+        public Stage stage;
+        public CropQuality quality;
+        public Sprite sprite;
+    }
+
+    [SerializeField] private CropVariant[] variants = Array.Empty<CropVariant>();
+
+    public Sprite CropSprite(CropData crop, Stage stage, CropQuality quality)
+    {
+        Sprite normal = null;
+        foreach (var variant in variants)
+        {
+            if (variant.crop != crop || variant.stage != stage || variant.sprite == null)
+                continue;
+            if (variant.quality == quality)
+                return variant.sprite;
+            if (variant.quality == CropQuality.Normal)
+                normal = variant.sprite;
+        }
+        if (normal != null)
+            return normal;
+        return TryGet(crop, out var visual) ? visual.sprite : null;
+    }
     [Serializable]
     public struct Visual
     {

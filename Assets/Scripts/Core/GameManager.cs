@@ -19,6 +19,7 @@ public sealed class GameManager : MonoBehaviour
     public event Action<GameManager> DefeatCheckRequested;
     public event Action<GameManager> MonthClosing;
     public event Action<string> GameEnded;
+    public event Action<int> DebtChanged;
 
     private void Awake()
     {
@@ -44,8 +45,11 @@ public sealed class GameManager : MonoBehaviour
         if (debt < 0)
             throw new ArgumentOutOfRangeException(nameof(debt));
 
+        bool debtChanged = Debt != debt;
         Debt = debt;
         Stats.ModifyMoney(money - Money);
+        if (debtChanged)
+            DebtChanged?.Invoke(Debt);
         CheckDefeat();
     }
 

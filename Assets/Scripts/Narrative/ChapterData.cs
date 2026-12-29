@@ -22,7 +22,9 @@ public sealed class ChapterData : ScriptableObject
     public string JudgeName => judgeName;
     public IReadOnlyList<Modifier> SpecialModifiers => specialModifiers;
 
-    public int TargetScore => month switch
+    public int TargetScore => TargetFor(month);
+
+    public static int TargetFor(TimeManager.Month month) => month switch
     {
         TimeManager.Month.Abril => 30,
         TimeManager.Month.Mayo => 40,
