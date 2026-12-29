@@ -62,6 +62,8 @@ public sealed class FarmPlot : MonoBehaviour
             return false;
 
         HasForbiddenCompost = true;
+        if (clock != null && clock.TryGetComponent(out EndingManager endings))
+            endings.RegisterForbiddenAction();
         return true;
     }
 

@@ -59,6 +59,8 @@ public sealed class CookingSessionManager : MonoBehaviour
         quality = dishQuality;
         specialMeat = useSpecialMeat;
         bloodWine = useBloodWine;
+        if ((specialMeat || bloodWine) && clock.TryGetComponent(out EndingManager endings))
+            endings.RegisterForbiddenAction();
         BreathsUsed = 0;
         SetPhase(Phase.Corte);
         return true;
@@ -98,7 +100,11 @@ public sealed class CookingSessionManager : MonoBehaviour
             return false;
 
         if (isBloodWine)
+        {
+            if (clock.TryGetComponent(out EndingManager endings))
+                endings.RegisterForbiddenAction();
             stats.ModifySanity(-15);
+        }
         else
             stats.ModifyFrustration(-40);
         return true;

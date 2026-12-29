@@ -19,6 +19,7 @@ public sealed class PlayerStats : MonoBehaviour
 
     // Gameplay only. Suspicion is never broadcast to the HUD.
     public int Suspicion => suspicion;
+    internal event Action<int> SuspicionChanged;
 
     public event Action<int> OnHealthChanged;
     public event Action<int> OnEnergyChanged;
@@ -30,7 +31,7 @@ public sealed class PlayerStats : MonoBehaviour
     public void ModifyEnergy(int delta) => Change(ref energy, delta, OnEnergyChanged);
     public void ModifySanity(int delta) => Change(ref sanity, delta, OnSanityChanged);
     public void ModifyFrustration(int delta) => Change(ref frustration, delta, OnFrustrationChanged);
-    public void ModifySuspicion(int delta) => Change(ref suspicion, delta, null);
+    public void ModifySuspicion(int delta) => Change(ref suspicion, delta, SuspicionChanged);
     public void ModifyMoney(int delta) => Change(ref money, delta, OnMoneyChanged, int.MaxValue);
 
     private static void Change(ref int value, int delta, Action<int> changed, int maximum = 100)
