@@ -1,0 +1,1625 @@
+fileFormatVersion: 2
+guid: 0883b7202fc38ed4481f9096f5a2b1e6
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 3165009391694896058
+    second: Campina_0
+  - first:
+      213: 4086109486069621572
+    second: Campina_1
+  - first:
+      213: 3088961701235170292
+    second: Campina_2
+  - first:
+      213: 8575819186458604165
+    second: Campina_3
+  - first:
+      213: -1300679475884432130
+    second: Campina_4
+  - first:
+      213: -8270781516275689458
+    second: Campina_5
+  - first:
+      213: -4719543322594843781
+    second: Campina_6
+  - first:
+      213: 4903086504607472676
+    second: Campina_7
+  - first:
+      213: -1630059509666004643
+    second: Campina_8
+  - first:
+      213: 2024501760994735367
+    second: Campina_9
+  - first:
+      213: 4774049683482138959
+    second: Campina_10
+  - first:
+      213: -9213090665077895521
+    second: Campina_11
+  - first:
+      213: 3411020694379056965
+    second: Campina_12
+  - first:
+      213: -5357841769994605180
+    second: Campina_13
+  - first:
+      213: 4680304063225659194
+    second: Campina_14
+  - first:
+      213: 4994938485330855819
+    second: Campina_15
+  - first:
+      213: -3374207527542428020
+    second: Campina_16
+  - first:
+      213: -1397425673192817922
+    second: Campina_17
+  - first:
+      213: -3462636781649086236
+    second: Campina_18
+  - first:
+      213: -1541435852160058391
+    second: Campina_19
+  - first:
+      213: -6628250055493845135
+    second: Campina_20
+  - first:
+      213: 8227358280495027581
+    second: Campina_21
+  - first:
+      213: -9011549387218719070
+    second: Campina_22
+  - first:
+      213: 4746411454205763462
+    second: Campina_23
+  - first:
+      213: -5210494793922037455
+    second: Campina_24
+  - first:
+      213: -8912466275966097626
+    second: Campina_25
+  - first:
+      213: -7997680800143497599
+    second: Campina_26
+  - first:
+      213: -6843221260949441544
+    second: Campina_27
+  - first:
+      213: -1389943448736606715
+    second: Campina_28
+  - first:
+      213: -7933626304981958778
+    second: Campina_29
+  - first:
+      213: -1725380674659518418
+    second: Campina_30
+  - first:
+      213: 5172519634233914397
+    second: Campina_31
+  - first:
+      213: -4280277918369615590
+    second: Campina_32
+  - first:
+      213: -541625643776861422
+    second: Campina_33
+  - first:
+      213: -4376567967882516713
+    second: Campina_34
+  - first:
+      213: 7156874774191537707
+    second: Campina_35
+  - first:
+      213: -8097782033975570180
+    second: Campina_36
+  - first:
+      213: 7914572821949365439
+    second: Campina_37
+  - first:
+      213: 7961341121154743575
+    second: Campina_38
+  - first:
+      213: 5450487414419882974
+    second: Campina_39
+  - first:
+      213: 2347505959216755336
+    second: Campina_40
+  - first:
+      213: 6284675852837685095
+    second: Campina_41
+  - first:
+      213: 7505883044180301595
+    second: Campina_42
+  - first:
+      213: -7455784087794530291
+    second: Campina_43
+  - first:
+      213: -1290559250742431303
+    second: Campina_44
+  - first:
+      213: 1080704301522963777
+    second: Campina_45
+  - first:
+      213: -9095826950679338251
+    second: Campina_46
+  - first:
+      213: -281400161154496535
+    second: Campina_47
+  - first:
+      213: 7693889163296256121
+    second: Campina_48
+  - first:
+      213: -3154059880943037760
+    second: Campina_49
+  - first:
+      213: 168940776810888903
+    second: Campina_50
+  - first:
+      213: -6845127460512176135
+    second: Campina_51
+  - first:
+      213: 6391910152777488348
+    second: Campina_52
+  - first:
+      213: -4673446510638446766
+    second: Campina_53
+  - first:
+      213: 7395246046516134027
+    second: Campina_54
+  - first:
+      213: 8378078522562332717
+    second: Campina_55
+  - first:
+      213: 1012710636117877515
+    second: Campina_56
+  - first:
+      213: -2581227622786921787
+    second: Campina_57
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Campina_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 895
+        width: 385
+        height: 129
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: abbdfb6d54f5ceb20800000000000000
+      internalID: 3165009391694896058
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_1
+      rect:
+        serializedVersion: 2
+        x: 383
+        y: 840
+        width: 135
+        height: 121
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 443a88eade6c4b830800000000000000
+      internalID: 4086109486069621572
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_2
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 961
+        width: 63
+        height: 62
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4fb98ee1d423eda20800000000000000
+      internalID: 3088961701235170292
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_3
+      rect:
+        serializedVersion: 2
+        x: 448
+        y: 961
+        width: 63
+        height: 62
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 58238da0d1e630770800000000000000
+      internalID: 8575819186458604165
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_4
+      rect:
+        serializedVersion: 2
+        x: 518
+        y: 639
+        width: 482
+        height: 380
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ef4644178ee03fde0800000000000000
+      internalID: -1300679475884432130
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_5
+      rect:
+        serializedVersion: 2
+        x: 8
+        y: 841
+        width: 57
+        height: 56
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e08558b0808483d80800000000000000
+      internalID: -8270781516275689458
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_6
+      rect:
+        serializedVersion: 2
+        x: 72
+        y: 767
+        width: 112
+        height: 121
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b73eaa27a50d08eb0800000000000000
+      internalID: -4719543322594843781
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_7
+      rect:
+        serializedVersion: 2
+        x: 191
+        y: 840
+        width: 57
+        height: 111
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 42cd322c2334b0440800000000000000
+      internalID: 4903086504607472676
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_8
+      rect:
+        serializedVersion: 2
+        x: 264
+        y: 643
+        width: 249
+        height: 254
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d514c9b238dd069e0800000000000000
+      internalID: -1630059509666004643
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_9
+      rect:
+        serializedVersion: 2
+        x: 8
+        y: 767
+        width: 47
+        height: 66
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7057e3710a9781c10800000000000000
+      internalID: 2024501760994735367
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_10
+      rect:
+        serializedVersion: 2
+        x: 127
+        y: 776
+        width: 130
+        height: 48
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f49d404a4e4d04240800000000000000
+      internalID: 4774049683482138959
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_11
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 708
+        width: 64
+        height: 57
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f9e80986ad6842080800000000000000
+      internalID: -9213090665077895521
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_12
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 708
+        width: 64
+        height: 56
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 54f48f9cf31665f20800000000000000
+      internalID: 3411020694379056965
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_13
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 707
+        width: 63
+        height: 58
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 48da8b81c4f15a5b0800000000000000
+      internalID: -5357841769994605180
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_14
+      rect:
+        serializedVersion: 2
+        x: 192
+        y: 707
+        width: 64
+        height: 58
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a3ff1698fb7c3f040800000000000000
+      internalID: 4680304063225659194
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_15
+      rect:
+        serializedVersion: 2
+        x: 259
+        y: 707
+        width: 58
+        height: 58
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b87c21d8616915540800000000000000
+      internalID: 4994938485330855819
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_16
+      rect:
+        serializedVersion: 2
+        x: 3
+        y: 639
+        width: 186
+        height: 62
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c8e626a81286c21d0800000000000000
+      internalID: -3374207527542428020
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_17
+      rect:
+        serializedVersion: 2
+        x: 195
+        y: 639
+        width: 122
+        height: 66
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: efab45d01c85b9ce0800000000000000
+      internalID: -1397425673192817922
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_18
+      rect:
+        serializedVersion: 2
+        x: 680
+        y: 634
+        width: 9
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4e8ba93613e32ffc0800000000000000
+      internalID: -3462636781649086236
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_19
+      rect:
+        serializedVersion: 2
+        x: 691
+        y: 634
+        width: 13
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9ebb2f36248bb9ae0800000000000000
+      internalID: -1541435852160058391
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_20
+      rect:
+        serializedVersion: 2
+        x: 863
+        y: 581
+        width: 18
+        height: 59
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 17f73d741b9b304a0800000000000000
+      internalID: -6628250055493845135
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_21
+      rect:
+        serializedVersion: 2
+        x: 17
+        y: 592
+        width: 30
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d7556c404c27d2270800000000000000
+      internalID: 8227358280495027581
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_22
+      rect:
+        serializedVersion: 2
+        x: 72
+        y: 588
+        width: 47
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2ae60fad39b80f280800000000000000
+      internalID: -9011549387218719070
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_23
+      rect:
+        serializedVersion: 2
+        x: 140
+        y: 593
+        width: 40
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 68f97cde114aed140800000000000000
+      internalID: 4746411454205763462
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_24
+      rect:
+        serializedVersion: 2
+        x: 201
+        y: 583
+        width: 46
+        height: 50
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1393140679a90b7b0800000000000000
+      internalID: -5210494793922037455
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_25
+      rect:
+        serializedVersion: 2
+        x: 259
+        y: 586
+        width: 58
+        height: 44
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 627646c642f805480800000000000000
+      internalID: -8912466275966097626
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_26
+      rect:
+        serializedVersion: 2
+        x: 325
+        y: 584
+        width: 54
+        height: 48
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1862c709fa7820190800000000000000
+      internalID: -7997680800143497599
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_27
+      rect:
+        serializedVersion: 2
+        x: 395
+        y: 581
+        width: 42
+        height: 54
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8f335b5258ef701a0800000000000000
+      internalID: -6843221260949441544
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_28
+      rect:
+        serializedVersion: 2
+        x: 455
+        y: 595
+        width: 50
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5065c203ccde5bce0800000000000000
+      internalID: -1389943448736606715
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_29
+      rect:
+        serializedVersion: 2
+        x: 518
+        y: 518
+        width: 182
+        height: 117
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 68ffad6e8e816e190800000000000000
+      internalID: -7933626304981958778
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_30
+      rect:
+        serializedVersion: 2
+        x: 703
+        y: 575
+        width: 72
+        height: 60
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e287898fa673e08e0800000000000000
+      internalID: -1725380674659518418
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_31
+      rect:
+        serializedVersion: 2
+        x: 779
+        y: 564
+        width: 72
+        height: 72
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d14fe30c33b78c740800000000000000
+      internalID: 5172519634233914397
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_32
+      rect:
+        serializedVersion: 2
+        x: 887
+        y: 609
+        width: 50
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a1171af39e56994c0800000000000000
+      internalID: -4280277918369615590
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_33
+      rect:
+        serializedVersion: 2
+        x: 887
+        y: 589
+        width: 50
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 21b107db852cb78f0800000000000000
+      internalID: -541625643776861422
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_34
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 447
+        width: 183
+        height: 130
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 717620b0f9e4343c0800000000000000
+      internalID: -4376567967882516713
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_35
+      rect:
+        serializedVersion: 2
+        x: 191
+        y: 511
+        width: 57
+        height: 57
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b2ef3a930b3525360800000000000000
+      internalID: 7156874774191537707
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_36
+      rect:
+        serializedVersion: 2
+        x: 255
+        y: 520
+        width: 184
+        height: 57
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cf0985cd426ee9f80800000000000000
+      internalID: -8097782033975570180
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_37
+      rect:
+        serializedVersion: 2
+        x: 447
+        y: 520
+        width: 57
+        height: 48
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fbcb0416c0636dd60800000000000000
+      internalID: 7914572821949365439
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_38
+      rect:
+        serializedVersion: 2
+        x: 72
+        y: 444
+        width: 57
+        height: 60
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 71d7326919d5c7e60800000000000000
+      internalID: 7961341121154743575
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_39
+      rect:
+        serializedVersion: 2
+        x: 200
+        y: 447
+        width: 48
+        height: 56
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ed30c3dec6504ab40800000000000000
+      internalID: 5450487414419882974
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_40
+      rect:
+        serializedVersion: 2
+        x: 264
+        y: 457
+        width: 57
+        height: 56
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8823a377b34049020800000000000000
+      internalID: 2347505959216755336
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_41
+      rect:
+        serializedVersion: 2
+        x: 329
+        y: 457
+        width: 56
+        height: 47
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7678dd8f367a73750800000000000000
+      internalID: 6284675852837685095
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_42
+      rect:
+        serializedVersion: 2
+        x: 392
+        y: 457
+        width: 47
+        height: 56
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b179efd5cd04a2860800000000000000
+      internalID: 7505883044180301595
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_43
+      rect:
+        serializedVersion: 2
+        x: 457
+        y: 457
+        width: 47
+        height: 46
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d084ff4efdbb78890800000000000000
+      internalID: -7455784087794530291
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_44
+      rect:
+        serializedVersion: 2
+        x: 527
+        y: 261
+        width: 210
+        height: 252
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9b137e9f233071ee0800000000000000
+      internalID: -1290559250742431303
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_45
+      rect:
+        serializedVersion: 2
+        x: 743
+        y: 353
+        width: 223
+        height: 160
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 14d438f16de6ffe00800000000000000
+      internalID: 1080704301522963777
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_46
+      rect:
+        serializedVersion: 2
+        x: 182
+        y: 400
+        width: 91
+        height: 41
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5f26552849125c180800000000000000
+      internalID: -9095826950679338251
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_47
+      rect:
+        serializedVersion: 2
+        x: 274
+        y: 427
+        width: 15
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9e706aa5b04481cf0800000000000000
+      internalID: -281400161154496535
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_48
+      rect:
+        serializedVersion: 2
+        x: 287
+        y: 432
+        width: 14
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 97030871e6f26ca60800000000000000
+      internalID: 7693889163296256121
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_49
+      rect:
+        serializedVersion: 2
+        x: 301
+        y: 426
+        width: 40
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0c2541ccf378a34d0800000000000000
+      internalID: -3154059880943037760
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_50
+      rect:
+        serializedVersion: 2
+        x: 343
+        y: 422
+        width: 23
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7ce34edcdb2385200800000000000000
+      internalID: 168940776810888903
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_51
+      rect:
+        serializedVersion: 2
+        x: 2
+        y: 123
+        width: 522
+        height: 307
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9f766e977d83101a0800000000000000
+      internalID: -6845127460512176135
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_52
+      rect:
+        serializedVersion: 2
+        x: 749
+        y: 218
+        width: 266
+        height: 130
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cd7d38c0b60a4b850800000000000000
+      internalID: 6391910152777488348
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_53
+      rect:
+        serializedVersion: 2
+        x: 17
+        y: 5
+        width: 100
+        height: 105
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2574b98d825942fb0800000000000000
+      internalID: -4673446510638446766
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_54
+      rect:
+        serializedVersion: 2
+        x: 144
+        y: 5
+        width: 98
+        height: 106
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b80c43df81131a660800000000000000
+      internalID: 7395246046516134027
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_55
+      rect:
+        serializedVersion: 2
+        x: 541
+        y: 5
+        width: 104
+        height: 85
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d2848adf60ae44470800000000000000
+      internalID: 8378078522562332717
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_56
+      rect:
+        serializedVersion: 2
+        x: 667
+        y: 5
+        width: 104
+        height: 75
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b03e01e35fedd0e00800000000000000
+      internalID: 1012710636117877515
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Campina_57
+      rect:
+        serializedVersion: 2
+        x: 799
+        y: 5
+        width: 104
+        height: 66
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5ca0c5b2723ad2cd0800000000000000
+      internalID: -2581227622786921787
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Campina_0: 3165009391694896058
+      Campina_1: 4086109486069621572
+      Campina_10: 4774049683482138959
+      Campina_11: -9213090665077895521
+      Campina_12: 3411020694379056965
+      Campina_13: -5357841769994605180
+      Campina_14: 4680304063225659194
+      Campina_15: 4994938485330855819
+      Campina_16: -3374207527542428020
+      Campina_17: -1397425673192817922
+      Campina_18: -3462636781649086236
+      Campina_19: -1541435852160058391
+      Campina_2: 3088961701235170292
+      Campina_20: -6628250055493845135
+      Campina_21: 8227358280495027581
+      Campina_22: -9011549387218719070
+      Campina_23: 4746411454205763462
+      Campina_24: -5210494793922037455
+      Campina_25: -8912466275966097626
+      Campina_26: -7997680800143497599
+      Campina_27: -6843221260949441544
+      Campina_28: -1389943448736606715
+      Campina_29: -7933626304981958778
+      Campina_3: 8575819186458604165
+      Campina_30: -1725380674659518418
+      Campina_31: 5172519634233914397
+      Campina_32: -4280277918369615590
+      Campina_33: -541625643776861422
+      Campina_34: -4376567967882516713
+      Campina_35: 7156874774191537707
+      Campina_36: -8097782033975570180
+      Campina_37: 7914572821949365439
+      Campina_38: 7961341121154743575
+      Campina_39: 5450487414419882974
+      Campina_4: -1300679475884432130
+      Campina_40: 2347505959216755336
+      Campina_41: 6284675852837685095
+      Campina_42: 7505883044180301595
+      Campina_43: -7455784087794530291
+      Campina_44: -1290559250742431303
+      Campina_45: 1080704301522963777
+      Campina_46: -9095826950679338251
+      Campina_47: -281400161154496535
+      Campina_48: 7693889163296256121
+      Campina_49: -3154059880943037760
+      Campina_5: -8270781516275689458
+      Campina_50: 168940776810888903
+      Campina_51: -6845127460512176135
+      Campina_52: 6391910152777488348
+      Campina_53: -4673446510638446766
+      Campina_54: 7395246046516134027
+      Campina_55: 8378078522562332717
+      Campina_56: 1012710636117877515
+      Campina_57: -2581227622786921787
+      Campina_6: -4719543322594843781
+      Campina_7: 4903086504607472676
+      Campina_8: -1630059509666004643
+      Campina_9: 2024501760994735367
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
