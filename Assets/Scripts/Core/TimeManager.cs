@@ -1,0 +1,88 @@
+using System;
+using UnityEngine;
+
+[DisallowMultipleComponent]
+public sealed class TimeManager : MonoBehaviour
+{
+    public enum DayPhase { Mañana, Tarde, Noche }
+    public enum Month { Abril = 1, Mayo, Junio, Julio, Agosto, Septiembre, Octubre, Noviembre }
+
+    public const int DaysPerMonth = 4;
+    public const int StartHour = 6;
+    public const int EndHour = 22;
+    private const double SecondsPerHour = 360.0 / (EndHour - StartHour);
+
+    public event Action<DayPhase> PhaseChanged;
+    public event Action<int> HourChanged;
+    public event Action DayEnded;
+
+    public Month CurrentMonth { get; private set; } = Month.Abril;
+    public int Day { get; private set; } = 1;
+    public int Hour { get; private set; } = StartHour;
+    public int Minute => (int)(secondsIntoHour * 60 / SecondsPerHour);
+    public DayPhase Phase => Hour < 11 ? DayPhase.Mañana :
+                             Hour < 16 ? DayPhase.Tarde : DayPhase.Noche;
+    public bool CalendarEnded => CurrentMonth == Month.Noviembre &&
+                                 Day == DaysPerMonth && Hour == EndHour;
+    public bool IsStopped { get; private set; }
+
+    private double secondsIntoHour;
+
+    private void Update()
+    {
+        Advance(Time.deltaTime);
+    }
+
+    public void StopClock()
+    {
+        IsStopped = true;
+    }
+
+    private void Advance(double seconds)
+    {
+        while (!IsStopped && seconds > 0)
+        {
+            double remaining = SecondsPerHour - secondsIntoHour;
+            if (seconds < remaining)
+            {
+                secondsIntoHour += seconds;
+                return;
+            }
+
+            seconds -= remaining;
+            secondsIntoHour = 0;
+            SetHour(Hour + 1);
+            if (Hour != EndHour)
+                continue;
+
+            // Listeners see the closing date at 22:00 and can stop the calendar.
+            DayEnded?.Invoke();
+            if (IsStopped || CalendarEnded)
+            {
+                StopClock();
+                return;
+            }
+
+            if (Day == DaysPerMonth)
+            {
+                CurrentMonth++;
+                Day = 1;
+            }
+            else
+            {
+                Day++;
+            }
+
+            SetHour(StartHour);
+        }
+    }
+
+    private void SetHour(int hour)
+    {
+        DayPhase previous = Phase;
+        Hour = hour;
+        HourChanged?.Invoke(hour);
+        if (Phase != previous)
+            PhaseChanged?.Invoke(Phase);
+    }
+}
