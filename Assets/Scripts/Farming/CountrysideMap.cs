@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.Tilemaps;
 
-// The map is assembled only in Play mode. Coordinates start at the southwest corner.
+// Coordinates start at the southwest corner. The editor can bake this layout into a scene.
 public sealed class CountrysideMap : MonoBehaviour
 {
     private const int Width = 36;
@@ -39,21 +39,38 @@ public sealed class CountrysideMap : MonoBehaviour
             (scene.path != "Assets/Filemonasave.unity" && scene.path != "Assets/Scenes/SampleScene.unity"))
             return;
 
-        var texture = Resources.Load<Texture2D>("Campina");
-        if (texture == null || texture.width != 1024 || texture.height != 1024 || Camera.main == null)
+        if (Camera.main == null)
         {
-            Debug.LogError("La campiña necesita Resources/Campina.png (1024 × 1024) y una Main Camera.");
+            Debug.LogError("La campiña necesita una Main Camera.");
             return;
         }
 
-        var root = new GameObject("Campiña", typeof(Grid));
-        var map = root.AddComponent<CountrysideMap>();
-        map.atlas = texture;
-        texture.filterMode = FilterMode.Point;
+        CountrysideMap map = null;
+        foreach (var item in scene.GetRootGameObjects())
+            if (item.TryGetComponent(out CountrysideMap existing))
+            {
+                map = existing;
+                break;
+            }
+
+        if (map == null)
+        {
+            var texture = Resources.Load<Texture2D>("Campina");
+            if (texture == null || texture.width != 1024 || texture.height != 1024)
+            {
+                Debug.LogError("La campiña necesita Resources/Campina.png (1024 × 1024).");
+                return;
+            }
+            var root = new GameObject("Campiña", typeof(Grid));
+            map = root.AddComponent<CountrysideMap>();
+            map.atlas = texture;
+            texture.filterMode = FilterMode.Point;
+            map.BuildGround();
+            map.BuildLandmarks();
+        }
+
         map.view = Camera.main;
         map.view.orthographic = true;
-        map.BuildGround();
-        map.BuildLandmarks();
         map.PlacePlayer();
         map.UpdateCamera(true);
 
@@ -297,6 +314,7 @@ public sealed class CountrysideMap : MonoBehaviour
     {
         if (tiles.TryGetValue(index, out var tile)) return tile;
         tile = ScriptableObject.CreateInstance<Tile>();
+        tile.name = $"Terreno_{index}";
         tile.sprite = index >= 72
             ? Slice(528 + (index - 72) * TileSize, 816, TileSize, TileSize, true)
             : Slice(index % 8 * TileSize, index / 8 * TileSize, TileSize, TileSize, true);
@@ -313,6 +331,7 @@ public sealed class CountrysideMap : MonoBehaviour
         var rect = new Rect(x, atlas.height - y - height, width, height);
         image = Sprite.Create(atlas, rect, new Vector2(.5f, centered ? .5f : 0f),
             TileSize, 0, SpriteMeshType.FullRect, Vector4.zero, false);
+        image.name = $"Campina_{x}_{y}_{width}_{height}_{centered}";
         sprites.Add(key, image);
         owned.Add(image);
         return image;
@@ -320,6 +339,31 @@ public sealed class CountrysideMap : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (!Application.isPlaying) return;
         foreach (var item in owned) Destroy(item);
     }
+
+#if UNITY_EDITOR
+    public IReadOnlyList<Object> GeneratedAssets => owned;
+
+    public void BuildForEditor()
+    {
+        atlas = Resources.Load<Texture2D>("Campina");
+        if (atlas == null || atlas.width != 1024 || atlas.height != 1024)
+            throw new System.InvalidOperationException("No se encontró Campina.png de 1024 × 1024.");
+        BuildGround();
+        BuildLandmarks();
+    }
+
+    public void PrepareEditorPreview(Camera sceneCamera, PlayerController2D controller)
+    {
+        view = sceneCamera;
+        player = controller.transform;
+        playerView = controller.GetComponent<SpriteRenderer>();
+        player.position = Spawn + Vector2.up * FootOffset;
+        playerView.sortingOrder = Depth(Spawn.y);
+        view.orthographic = true;
+        UpdateCamera(true);
+    }
+#endif
 }
