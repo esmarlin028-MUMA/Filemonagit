@@ -10,6 +10,13 @@ public sealed class EndingManager : MonoBehaviour
     private PlayerStats stats;
     private int lastHighDebtChapter;
     public bool HasUsedForbiddenActions { get; private set; }
+    internal int LastHighDebtChapter => lastHighDebtChapter;
+
+    internal void Restore(bool usedForbiddenActions, int highDebtChapter)
+    {
+        HasUsedForbiddenActions = usedForbiddenActions;
+        lastHighDebtChapter = highDebtChapter;
+    }
 
     private void OnEnable()
     {

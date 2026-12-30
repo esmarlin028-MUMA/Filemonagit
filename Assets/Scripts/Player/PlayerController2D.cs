@@ -33,9 +33,15 @@ public sealed class PlayerController2D : MonoBehaviour
         LoadWalkFrames();
     }
 
+    private void Start()
+    {
+        if (!TryGetComponent<CharacterMenu>(out _))
+            gameObject.AddComponent<CharacterMenu>();
+    }
+
     private void Update()
     {
-        if (walkFrames == null)
+        if (walkFrames == null || CharacterMenu.BlocksGameplay)
             return;
 
         Vector2 input = moveAction.ReadValue<Vector2>();
@@ -64,7 +70,8 @@ public sealed class PlayerController2D : MonoBehaviour
     private void FixedUpdate()
     {
         Vector2 input = moveAction.ReadValue<Vector2>();
-        body.linearVelocity = Vector2.ClampMagnitude(input, 1f) * moveSpeed;
+        body.linearVelocity = CharacterMenu.BlocksGameplay ? Vector2.zero :
+            Vector2.ClampMagnitude(input, 1f) * moveSpeed;
     }
 
     private void OnDisable()

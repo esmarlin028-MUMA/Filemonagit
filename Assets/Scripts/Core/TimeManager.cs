@@ -10,7 +10,7 @@ public sealed class TimeManager : MonoBehaviour
     public const int DaysPerMonth = 4;
     public const int StartHour = 6;
     public const int EndHour = 22;
-    private const double SecondsPerHour = 360.0 / (EndHour - StartHour);
+    internal const double SecondsPerHour = 360.0 / (EndHour - StartHour);
 
     public event Action<DayPhase> OnPhaseChanged;
     public event Action<int> HourChanged;
@@ -27,10 +27,21 @@ public sealed class TimeManager : MonoBehaviour
     public bool IsStopped { get; private set; }
 
     private double secondsIntoHour;
+    internal double SecondsIntoHour => secondsIntoHour;
+
+    // Cargar no debe avanzar cultivos ni volver a cerrar el día anterior.
+    internal void Restore(Month month, int day, int hour, double elapsed)
+    {
+        CurrentMonth = month;
+        Day = day;
+        secondsIntoHour = elapsed;
+        IsStopped = false;
+        SetHour(hour);
+    }
 
     private void Update()
     {
-        Advance(Time.deltaTime);
+        if (!CharacterMenu.BlocksGameplay) Advance(Time.deltaTime);
     }
 
     public void StopClock()

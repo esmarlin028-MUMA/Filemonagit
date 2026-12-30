@@ -7,6 +7,7 @@ public sealed class PlayerStats : MonoBehaviour
     private int health = 100;
     private int energy = 100;
     private int sanity = 100;
+    private int anxiety;
     private int frustration;
     private int suspicion;
     private int money = 300;
@@ -14,6 +15,7 @@ public sealed class PlayerStats : MonoBehaviour
     public int Health => health;
     public int Energy => energy;
     public int Sanity => sanity;
+    public int Anxiety => anxiety;
     public int Frustration => frustration;
     public int Money => money;
 
@@ -24,12 +26,14 @@ public sealed class PlayerStats : MonoBehaviour
     public event Action<int> OnHealthChanged;
     public event Action<int> OnEnergyChanged;
     public event Action<int> OnSanityChanged;
+    public event Action<int> OnAnxietyChanged;
     public event Action<int> OnFrustrationChanged;
     public event Action<int> OnMoneyChanged;
 
     public void ModifyHealth(int delta) => Change(ref health, delta, OnHealthChanged);
     public void ModifyEnergy(int delta) => Change(ref energy, delta, OnEnergyChanged);
     public void ModifySanity(int delta) => Change(ref sanity, delta, OnSanityChanged);
+    public void ModifyAnxiety(int delta) => Change(ref anxiety, delta, OnAnxietyChanged);
     public void ModifyFrustration(int delta) => Change(ref frustration, delta, OnFrustrationChanged);
     public void ModifySuspicion(int delta) => Change(ref suspicion, delta, SuspicionChanged);
     public void ModifyMoney(int delta) => Change(ref money, delta, OnMoneyChanged, int.MaxValue);

@@ -108,13 +108,27 @@ public sealed class CountrysideMap : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (!player || !view) return;
+        if (!player || !view || CharacterMenu.BlocksGameplay) return;
         if (Keyboard.current != null && Keyboard.current.tabKey.wasPressedThisFrame)
             overview = !overview;
 
         Vector2 feet = (Vector2)player.position - Vector2.up * FootOffset;
         playerView.sortingOrder = Depth(feet.y);
         UpdateCamera(false);
+    }
+
+    internal bool ContainsPlayer(Vector2 position)
+    {
+        float y = position.y - FootOffset;
+        return position.x >= 0 && position.x <= Width && y >= 0 && y <= Height - 1.5f;
+    }
+
+    internal void SnapCamera()
+    {
+        overview = false;
+        cameraVelocity = Vector2.zero;
+        zoomVelocity = 0;
+        UpdateCamera(true);
     }
 
     private void UpdateCamera(bool snap)

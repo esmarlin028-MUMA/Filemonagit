@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
@@ -27,6 +26,7 @@ public sealed class FarmKitchenSlice : MonoBehaviour
     private Camera sceneCamera;
     private Bounds playfield;
     private Vector2 cameraVelocity;
+    public string CarriedItem => ingredient != null ? ingredient.CropName : null;
 
     private void Awake()
     {
@@ -34,7 +34,11 @@ public sealed class FarmKitchenSlice : MonoBehaviour
         sceneCamera = Camera.main;
         var ground = GameObject.Find("Ground");
         if (ground != null && ground.TryGetComponent(out SpriteRenderer groundView))
-            playfield = groundView.bounds;
+        {
+            // La escena conserva el tamaño del terreno aunque falte su sprite.
+            playfield = groundView.sprite != null ? groundView.bounds :
+                new Bounds(ground.transform.position, groundView.size);
+        }
         effects.profile.TryGet(out ring);
         effects.profile.TryGet(out aberration);
         FollowPlayer(true);
@@ -79,6 +83,7 @@ public sealed class FarmKitchenSlice : MonoBehaviour
 
     private void Update()
     {
+        if (CharacterMenu.BlocksGameplay) return;
         var clock = game.Clock;
         int minute = clock.Hour * 60 + clock.Minute;
         if (lastMinute != minute)
@@ -104,43 +109,90 @@ public sealed class FarmKitchenSlice : MonoBehaviour
             prompt.text = cook ? "Lleva el tomate a la cocina  →" : "Acércate a la parcela  ·  WASD";
             return;
         }
-        bool use = Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame;
+        bool use = CharacterMenu.InteractPressed;
         if (kitchen.IsActive)
         {
             prompt.text = kitchen.IsPaused ? "Respirando…" : kitchen.CurrentPhase switch
             {
-                CookingSessionManager.Phase.Corte => "E   ·   Cortar",
-                CookingSessionManager.Phase.Cocción => "E   ·   Cocer",
-                _ => "E   ·   Emplatar"
+                CookingSessionManager.Phase.Corte => "Enter   ·   Cortar",
+                CookingSessionManager.Phase.Cocción => "Enter   ·   Cocer",
+                _ => "Enter   ·   Emplatar"
             };
             if (use) kitchen.TryResolvePhase(true);
         }
         else if (ingredient != null)
         {
-            prompt.text = "E   ·   Preparar sopa de tomate";
+            prompt.text = "Enter   ·   Preparar sopa de tomate";
             if (use && ingredient == recipe.RequiredIngredients[0] && kitchen.TryStart(recipe, quality))
                 ingredient = null;
         }
         else if (plot.IsEmpty)
         {
-            prompt.text = "E   ·   Sembrar tomate";
+            prompt.text = "Enter   ·   Sembrar tomate";
             if (use) plot.TryPlant(recipe.RequiredIngredients[0]);
         }
         else if (plot.CanHarvest)
         {
-            prompt.text = "E   ·   Cosechar";
+            prompt.text = "Enter   ·   Cosechar";
             if (use) plot.TryHarvest(out ingredient, out quality);
         }
         else if (plot.HasPests || plot.IsWatered)
             prompt.text = plot.HasPests ? "Hay una plaga" : "Regado   ·   Crece al terminar el día";
         else
         {
-            prompt.text = "E   ·   Regar";
+            prompt.text = "Enter   ·   Regar";
             if (use) plot.TryWater();
         }
     }
 
-    private void LateUpdate() => FollowPlayer(false);
+    private void LateUpdate()
+    {
+        if (!CharacterMenu.BlocksGameplay) FollowPlayer(false);
+    }
+
+    [System.Serializable]
+    internal sealed class SaveData
+    {
+        public bool planted, watered, pests, compost, carrying;
+        public int days;
+        public CropQuality quality;
+        public CookingSessionManager.SaveData cooking;
+    }
+
+    internal SaveData Capture() => new()
+    {
+        planted = plot.IsPlanted, watered = plot.IsWatered, pests = plot.HasPests,
+        compost = plot.HasForbiddenCompost, days = plot.GrowthDaysCompleted,
+        carrying = ingredient != null, quality = quality, cooking = kitchen.Capture(recipe)
+    };
+
+    internal bool CanRestore(SaveData data, int chapter, Vector2 position)
+    {
+        if (data == null || data.cooking == null || !data.cooking.IsValid(chapter) ||
+            !System.Enum.IsDefined(typeof(CropQuality), data.quality) ||
+            !playfield.Contains(new Vector3(position.x, position.y, playfield.center.z)))
+            return false;
+        bool cooking = data.cooking.phase != CookingSessionManager.Phase.Inactiva;
+        if (data.carrying && cooking) return false;
+        if (!data.planted)
+            return data.days == 0 && !data.watered && !data.pests && !data.compost;
+        int maturity = recipe.RequiredIngredients[0].GrowthDays;
+        return !data.carrying && !cooking && data.days >= 0 && data.days <= maturity &&
+               (!data.watered || data.days < maturity);
+    }
+
+    internal void Restore(SaveData data)
+    {
+        CropData tomato = recipe.RequiredIngredients[0];
+        ingredient = data.carrying ? tomato : null;
+        quality = data.quality;
+        plot.Restore(data.planted ? tomato : null, data.days, data.watered, data.pests, data.compost);
+        kitchen.Restore(recipe, data.cooking);
+        resultUntil = 0;
+        lastMinute = -1;
+        cameraVelocity = Vector2.zero;
+        FollowPlayer(true);
+    }
 
     private void FollowPlayer(bool snap)
     {

@@ -1,7 +1,6 @@
 #if UNITY_EDITOR
 using UnityEditor;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -94,8 +93,7 @@ internal sealed class PlotPreview : MonoBehaviour
         float height = camera.pixelHeight;
         int zoom = Mathf.Max(1, Mathf.RoundToInt(height / 56f));
         transform.localScale = Vector3.one * (16f * zoom * 2 * camera.orthographicSize / Mathf.Max(1, height));
-        var keyboard = Keyboard.current;
-        if (keyboard != null && keyboard.enterKey.wasPressedThisFrame)
+        if (CharacterMenu.InteractPressed)
             Advance();
     }
 

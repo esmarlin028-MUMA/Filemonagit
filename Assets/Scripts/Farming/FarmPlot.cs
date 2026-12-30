@@ -17,6 +17,16 @@ public sealed class FarmPlot : MonoBehaviour
     private bool IsMature => IsPlanted && GrowthDaysCompleted >= Crop.GrowthDays;
     public bool CanHarvest => IsMature && !HasPests;
 
+    internal void Restore(CropData crop, int days, bool watered, bool pests, bool forbiddenCompost)
+    {
+        Crop = crop;
+        GrowthDaysCompleted = days;
+        IsWatered = watered;
+        HasPests = pests;
+        HasForbiddenCompost = forbiddenCompost;
+        Changed?.Invoke();
+    }
+
     private void OnEnable()
     {
         if (clock == null)

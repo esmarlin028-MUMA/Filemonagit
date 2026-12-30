@@ -59,6 +59,12 @@ public sealed class GameManager : MonoBehaviour
             DefeatCheckRequested?.Invoke(this);
     }
 
+    internal void RestoreFinances(int money, int debt)
+    {
+        EndingId = null;
+        SetFinances(money, debt);
+    }
+
     private void OnDayEnded()
     {
         CheckDefeat();

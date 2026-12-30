@@ -50,7 +50,7 @@ public sealed class CookingHudView : MonoBehaviour
         if (bloodWine != null) bloodWine.onClick.RemoveListener(DrinkBloodWine);
     }
 
-    private bool CanAct => kitchen != null && kitchen.isActiveAndEnabled &&
+    private bool CanAct => !CharacterMenu.BlocksGameplay && kitchen != null && kitchen.isActiveAndEnabled &&
                            kitchen.IsActive && !kitchen.IsPaused;
 
     private void Update()
