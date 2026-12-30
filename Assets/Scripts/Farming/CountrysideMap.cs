@@ -7,13 +7,14 @@ using UnityEngine.Tilemaps;
 // Coordinates start at the southwest corner. The editor can bake this layout into a scene.
 public sealed class CountrysideMap : MonoBehaviour
 {
-    private const int Width = 36;
-    private const int Height = 22;
+    private const int Width = 72;
+    private const int Height = 44;
     private const int TileSize = 64;
     private const float FootOffset = .80f;
     private static readonly Vector2 Spawn = new(13.5f, 10.5f);
 
     [SerializeField, Min(3f)] private float cameraSize = 5.5f;
+    [SerializeField, HideInInspector] private int layoutVersion;
     private readonly List<Object> owned = new();
     private readonly Dictionary<RectInt, Sprite> sprites = new();
     private readonly Dictionary<int, Tile> tiles = new();
@@ -52,6 +53,12 @@ public sealed class CountrysideMap : MonoBehaviour
                 map = existing;
                 break;
             }
+
+        if (map != null && map.layoutVersion < 2)
+        {
+            Destroy(map.gameObject);
+            map = null;
+        }
 
         if (map == null)
         {
@@ -139,7 +146,11 @@ public sealed class CountrysideMap : MonoBehaviour
         (x >= 6 && x <= 9 && y >= 12 && y <= 13) ||
         (x >= 16 && x <= 18 && y >= 5 && y <= 11) ||
         (x >= 16 && y >= 5 && y <= 7) ||
-        (x >= 21 && x <= 23 && y <= 7);
+        (x >= 21 && x <= 23 && y <= 7) ||
+        (x >= 34 && x <= 36 && y >= 7 && y <= 37) ||
+        (x >= 18 && x <= 60 && y >= 20 && y <= 22) ||
+        (x >= 53 && x <= 55 && y >= 21 && y <= 36) ||
+        (x >= 35 && y >= 35 && y <= 37);
 
     private static int RoadTile(int x, int y)
     {
@@ -176,18 +187,8 @@ public sealed class CountrysideMap : MonoBehaviour
                 path.SetTile(cell, Terrain(RoadTile(x, y)));
         }
 
-        int[,] beds = { { 45, 46, 47 }, { 43, 38, 44 }, { 40, 41, 42 } };
-        int[] crops = { 0, 128, 528, 656, 784 };
-        string[] names = { "Tomate", "Zanahoria", "Berenjena", "Repollo", "Fresa" };
-        for (int x = 0; x < 8; x++)
-        for (int y = 0; y < 4; y++)
-        {
-            int id = beds[y == 0 ? 0 : y == 3 ? 2 : 1, x == 0 ? 0 : x == 7 ? 2 : 1];
-            field.SetTile(new Vector3Int(x + 2, y + 3), Terrain(id));
-            int crop = x < 6 ? x / 2 : y < 2 ? 3 : 4;
-            var plant = Slice(crops[crop], 904, 128, 120);
-            Prop(names[crop], plant, x + 2.5f, y + 3.125f).localScale = Vector3.one * .5f;
-        }
+        PlantField(field, 2, 3, 8, 4);
+        PlantField(field, 42, 27, 12, 6);
 
         Vector2Int[] tufts = {
             new(1, 13), new(3, 12), new(2, 17), new(12, 12), new(13, 17), new(14, 18),
@@ -199,15 +200,35 @@ public sealed class CountrysideMap : MonoBehaviour
             details.SetTile(new Vector3Int(p.x, p.y), Terrain(random.Next(48, 51)));
 
         // Sparse, repeatable meadow texture leaves the paths and play areas readable.
-        for (int i = 0; i < 130; i++)
+        for (int i = 0; i < 540; i++)
         {
             int x = random.Next(1, Width - 1);
             int y = random.Next(1, Height - 1);
             if (Road(x, y) || (x <= 11 && y <= 8) ||
                 (x <= 15 && y >= 13) || (x >= 23 && y >= 9 && y <= 16) ||
-                (x >= 12 && x <= 15 && y >= 9 && y <= 12))
+                (x >= 12 && x <= 15 && y >= 9 && y <= 12) ||
+                (x >= 41 && x <= 55 && y >= 26 && y <= 34) ||
+                (x >= 48 && x <= 62 && y >= 11 && y <= 19))
                 continue;
             details.SetTile(new Vector3Int(x, y), Terrain(random.Next(48, 51)));
+        }
+    }
+
+    private void PlantField(Tilemap field, int originX, int originY, int width, int height)
+    {
+        int[,] beds = { { 45, 46, 47 }, { 43, 38, 44 }, { 40, 41, 42 } };
+        int[] crops = { 0, 128, 528, 656, 784 };
+        string[] names = { "Tomate", "Zanahoria", "Berenjena", "Repollo", "Fresa" };
+        for (int x = 0; x < width; x++)
+        for (int y = 0; y < height; y++)
+        {
+            int id = beds[y == 0 ? 0 : y == height - 1 ? 2 : 1,
+                x == 0 ? 0 : x == width - 1 ? 2 : 1];
+            field.SetTile(new Vector3Int(originX + x, originY + y), Terrain(id));
+            int crop = (x / 3 + y / 3) % crops.Length;
+            var plant = Slice(crops[crop], 904, 128, 120);
+            Prop(names[crop], plant, originX + x + .5f, originY + y + .125f)
+                .localScale = Vector3.one * .5f;
         }
     }
 
@@ -253,7 +274,7 @@ public sealed class CountrysideMap : MonoBehaviour
         Prop("Arbusto", shrub, 34, 3);
         Prop("Arbusto", shrub, 16, 20);
         Prop("Arbusto", shrub, 25, 19);
-        foreach (int x in new[] { 1, 13, 18, 23, 29, 35 })
+        foreach (int x in new[] { 1, 13, 18, 23, 29, 42, 55, 69 })
         {
             var canopy = x == 1 || x == 35 ? cherry : tree;
             float bottom = Height - canopy.rect.height / TileSize;
@@ -261,6 +282,23 @@ public sealed class CountrysideMap : MonoBehaviour
             if (x == 35) trunk.GetComponent<SpriteRenderer>().flipX = true;
             Block("Tronco", x, bottom + .48f, .8f, .6f);
         }
+
+        // A second pond and scattered groves give the larger map distinct destinations.
+        var upperPond = Prop("Estanque del norte", Slice(0, 576, 528, 328), 60, 27);
+        upperPond.GetComponent<SpriteRenderer>().sortingOrder = -10;
+        Block("Orilla del norte", 60, 29.3f, 6.7f, 3.2f);
+        foreach (Vector2 point in new[] {
+            new Vector2(40, 15), new Vector2(45, 12), new Vector2(50, 17),
+            new Vector2(62, 16), new Vector2(67, 23), new Vector2(42, 39),
+            new Vector2(58, 40), new Vector2(68, 39) })
+        {
+            Prop("Árbol", tree, point.x, point.y);
+            Block("Tronco", point.x, point.y + .48f, .8f, .6f);
+        }
+        foreach (Vector2 point in new[] {
+            new Vector2(40, 25), new Vector2(48, 35), new Vector2(66, 33),
+            new Vector2(27, 30), new Vector2(17, 27) })
+            Prop("Flores", flowers, point.x, point.y);
 
         // Keep the character's head on screen when the feet reach the north edge.
         Block("Norte", Width / 2f, Height - 1f, Width, 1);
@@ -344,10 +382,12 @@ public sealed class CountrysideMap : MonoBehaviour
     }
 
 #if UNITY_EDITOR
+    public int LayoutVersion => layoutVersion;
     public IReadOnlyList<Object> GeneratedAssets => owned;
 
     public void BuildForEditor()
     {
+        layoutVersion = 2;
         atlas = Resources.Load<Texture2D>("Campina");
         if (atlas == null || atlas.width != 1024 || atlas.height != 1024)
             throw new System.InvalidOperationException("No se encontró Campina.png de 1024 × 1024.");

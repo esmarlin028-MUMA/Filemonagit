@@ -6,24 +6,26 @@ using UnityEngine.SceneManagement;
 using UnityEngine.Tilemaps;
 using UObject = UnityEngine.Object;
 
-// Bakes the existing procedural countryside once, using persistent sprite and tile sub-assets.
+// Bakes the countryside layout using persistent sprite and tile sub-assets.
 [InitializeOnLoad]
 public static class CountrysideSceneBaker
 {
     private const string ScenePath = "Assets/Filemonasave.unity";
-    private const string AssetPath = "Assets/Art/Sprites/Resources/CountrysideGenerated.asset";
+    private const string AssetPath = "Assets/Art/Sprites/Resources/CountrysideExpanded.asset";
+    private const string PreviousAssetPath = "Assets/Art/Sprites/Resources/CountrysideGenerated.asset";
 
     static CountrysideSceneBaker()
     {
         EditorApplication.delayCall += BakeIfMissing;
     }
 
+    public static void BakeNow() => BakeIfMissing();
+
     [MenuItem("Filomena/Ensamblar campiña en escena")]
     private static void BakeIfMissing()
     {
         EditorApplication.delayCall -= BakeIfMissing;
-        if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling ||
-            AssetDatabase.LoadAssetAtPath<UObject>(AssetPath) != null)
+        if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling)
             return;
 
         Scene scene = SceneManager.GetSceneByPath(ScenePath);
@@ -37,6 +39,7 @@ public static class CountrysideSceneBaker
         }
 
         GameObject root = null;
+        GameObject oldRoot = null;
         bool createdAsset = false;
         try
         {
@@ -44,8 +47,12 @@ public static class CountrysideSceneBaker
             PlayerController2D player = null;
             foreach (var item in scene.GetRootGameObjects())
             {
-                if (item.TryGetComponent(out CountrysideMap _))
-                    return;
+                if (item.TryGetComponent(out CountrysideMap existing))
+                {
+                    if (existing.LayoutVersion >= 2)
+                        return;
+                    oldRoot = item;
+                }
                 if (item.CompareTag("MainCamera"))
                     camera = item.GetComponent<Camera>();
                 if (item.TryGetComponent(out PlayerController2D controller))
@@ -53,6 +60,8 @@ public static class CountrysideSceneBaker
             }
             if (camera == null || player == null)
                 throw new InvalidOperationException("Filemonasave necesita Main Camera y PlayerController2D.");
+            if (AssetDatabase.LoadAssetAtPath<UObject>(AssetPath) != null)
+                throw new InvalidOperationException("El catálogo ampliado ya existe sin una escena correspondiente.");
 
             root = new GameObject("Campiña", typeof(Grid), typeof(CountrysideMap));
             SceneManager.MoveGameObjectToScene(root, scene);
@@ -75,6 +84,8 @@ public static class CountrysideSceneBaker
                     throw new InvalidOperationException($"No se pudo guardar el recurso {item.name}.");
 
             map.PrepareEditorPreview(camera, player);
+            if (oldRoot != null)
+                UObject.DestroyImmediate(oldRoot);
             foreach (var item in scene.GetRootGameObjects())
                 if ((item.name == "Cocina" || item.name == "Arbustos") &&
                     item.TryGetComponent(out SpriteRenderer old))
@@ -83,6 +94,8 @@ public static class CountrysideSceneBaker
             EditorSceneManager.MarkSceneDirty(scene);
             if (!EditorSceneManager.SaveScene(scene))
                 throw new InvalidOperationException("Unity no pudo guardar Filemonasave.unity.");
+            if (AssetDatabase.LoadAssetAtPath<UObject>(PreviousAssetPath) != null)
+                AssetDatabase.DeleteAsset(PreviousAssetPath);
             Debug.Log("Campiña ensamblada y guardada en Filemonasave.unity.");
         }
         catch (Exception error)
