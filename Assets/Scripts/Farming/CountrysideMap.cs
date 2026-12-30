@@ -13,7 +13,7 @@ public sealed class CountrysideMap : MonoBehaviour
     private const float FootOffset = .80f;
     private static readonly Vector2 Spawn = new(13.5f, 10.5f);
 
-    [SerializeField, Min(3f)] private float cameraSize = 7.5f;
+    [SerializeField, Min(3f)] private float cameraSize = 5.5f;
     private readonly List<Object> owned = new();
     private readonly Dictionary<RectInt, Sprite> sprites = new();
     private readonly Dictionary<int, Tile> tiles = new();
@@ -22,6 +22,8 @@ public sealed class CountrysideMap : MonoBehaviour
     private Transform player;
     private SpriteRenderer playerView;
     private bool overview;
+    private Vector2 cameraVelocity;
+    private float zoomVelocity;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Register()
@@ -53,6 +55,7 @@ public sealed class CountrysideMap : MonoBehaviour
         map.BuildGround();
         map.BuildLandmarks();
         map.PlacePlayer();
+        map.UpdateCamera(true);
 
         // Only hide the original standalone scenery in the prototype while playing it.
         if (scene.path == "Assets/Filemonasave.unity")
@@ -87,14 +90,29 @@ public sealed class CountrysideMap : MonoBehaviour
 
         Vector2 feet = (Vector2)player.position - Vector2.up * FootOffset;
         playerView.sortingOrder = Depth(feet.y);
+        UpdateCamera(false);
+    }
+
+    private void UpdateCamera(bool snap)
+    {
+        Vector2 feet = (Vector2)player.position - Vector2.up * FootOffset;
         float aspect = view.aspect;
         float halfHeight = overview ? Mathf.Max(Height * .5f, Width * .5f / aspect)
             : Mathf.Min(cameraSize, Mathf.Min(Height * .5f, Width * .5f / aspect));
-        float halfWidth = halfHeight * aspect;
-        view.orthographicSize = halfHeight;
-        float x = overview ? Width * .5f : Mathf.Clamp(feet.x, halfWidth, Width - halfWidth);
-        float y = overview ? Height * .5f : Mathf.Clamp(feet.y + 1.5f, halfHeight, Height - halfHeight);
-        view.transform.position = new Vector3(x, y, -10f);
+        view.orthographicSize = snap ? halfHeight :
+            Mathf.SmoothDamp(view.orthographicSize, halfHeight, ref zoomVelocity, .2f);
+        float visibleHalfHeight = view.orthographicSize;
+        float visibleHalfWidth = visibleHalfHeight * aspect;
+        float x = overview ? Width * .5f : Mathf.Clamp(feet.x, visibleHalfWidth, Width - visibleHalfWidth);
+        float y = overview ? Height * .5f : Mathf.Clamp(feet.y + 1.5f, visibleHalfHeight, Height - visibleHalfHeight);
+        Vector2 target = new(x, y);
+        Vector2 current = view.transform.position;
+        Vector2 position = snap ? target : Vector2.SmoothDamp(current, target, ref cameraVelocity, .16f);
+        position.x = Mathf.Clamp(position.x, Mathf.Min(visibleHalfWidth, Width * .5f),
+            Mathf.Max(Width - visibleHalfWidth, Width * .5f));
+        position.y = Mathf.Clamp(position.y, Mathf.Min(visibleHalfHeight, Height * .5f),
+            Mathf.Max(Height - visibleHalfHeight, Height * .5f));
+        view.transform.position = new Vector3(position.x, position.y, -10f);
     }
 
     // Rows 7 and 8 of the atlas combine the borders of the original Camino tiles.
@@ -162,6 +180,18 @@ public sealed class CountrysideMap : MonoBehaviour
         };
         foreach (var p in tufts)
             details.SetTile(new Vector3Int(p.x, p.y), Terrain(random.Next(48, 51)));
+
+        // Sparse, repeatable meadow texture leaves the paths and play areas readable.
+        for (int i = 0; i < 130; i++)
+        {
+            int x = random.Next(1, Width - 1);
+            int y = random.Next(1, Height - 1);
+            if (Road(x, y) || (x <= 11 && y <= 8) ||
+                (x <= 15 && y >= 13) || (x >= 23 && y >= 9 && y <= 16) ||
+                (x >= 12 && x <= 15 && y >= 9 && y <= 12))
+                continue;
+            details.SetTile(new Vector3Int(x, y), Terrain(random.Next(48, 51)));
+        }
     }
 
     private void BuildLandmarks()

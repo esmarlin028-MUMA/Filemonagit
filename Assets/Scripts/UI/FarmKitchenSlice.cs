@@ -15,6 +15,7 @@ public sealed class FarmKitchenSlice : MonoBehaviour
     [SerializeField] private RecipeData recipe;
     [SerializeField] private Text date, money, frustration, suspicion, prompt;
     [SerializeField] private Volume effects;
+    [SerializeField, Range(3f, 6f)] private float followSize = 4.2f;
     private Vignette ring;
     private ChromaticAberration aberration;
     private CropData ingredient;
@@ -24,15 +25,19 @@ public sealed class FarmKitchenSlice : MonoBehaviour
     private int lastMinute = -1;
     private PlayerStats stats;
     private Camera sceneCamera;
-    private float initialSize;
+    private Bounds playfield;
+    private Vector2 cameraVelocity;
 
     private void Awake()
     {
         stats = game.GetComponent<PlayerStats>();
         sceneCamera = Camera.main;
-        initialSize = sceneCamera.orthographicSize;
+        var ground = GameObject.Find("Ground");
+        if (ground != null && ground.TryGetComponent(out SpriteRenderer groundView))
+            playfield = groundView.bounds;
         effects.profile.TryGet(out ring);
         effects.profile.TryGet(out aberration);
+        FollowPlayer(true);
     }
 
     private void OnEnable()
@@ -74,8 +79,6 @@ public sealed class FarmKitchenSlice : MonoBehaviour
 
     private void Update()
     {
-        // Keep the 20-unit playfield visible on narrower displays.
-        sceneCamera.orthographicSize = Mathf.Max(initialSize, 10f / sceneCamera.aspect);
         var clock = game.Clock;
         int minute = clock.Hour * 60 + clock.Minute;
         if (lastMinute != minute)
@@ -135,5 +138,36 @@ public sealed class FarmKitchenSlice : MonoBehaviour
             prompt.text = "E   ·   Regar";
             if (use) plot.TryWater();
         }
+    }
+
+    private void LateUpdate() => FollowPlayer(false);
+
+    private void FollowPlayer(bool snap)
+    {
+        if (sceneCamera == null || player == null || playfield.size == Vector3.zero)
+            return;
+
+        float halfHeight = Mathf.Min(followSize, playfield.extents.y,
+            playfield.extents.x / sceneCamera.aspect);
+        float halfWidth = halfHeight * sceneCamera.aspect;
+        sceneCamera.orthographicSize = halfHeight;
+
+        Vector2 center = playfield.center;
+        Vector2 target = player.transform.position;
+        target.y += .5f;
+        target.x = Mathf.Clamp(target.x, center.x - playfield.extents.x + halfWidth,
+            center.x + playfield.extents.x - halfWidth);
+        target.y = Mathf.Clamp(target.y, center.y - playfield.extents.y + halfHeight,
+            center.y + playfield.extents.y - halfHeight);
+
+        Vector2 current = sceneCamera.transform.position;
+        Vector2 position = snap ? target : Vector2.SmoothDamp(current, target,
+            ref cameraVelocity, .16f);
+        position.x = Mathf.Clamp(position.x, center.x - playfield.extents.x + halfWidth,
+            center.x + playfield.extents.x - halfWidth);
+        position.y = Mathf.Clamp(position.y, center.y - playfield.extents.y + halfHeight,
+            center.y + playfield.extents.y - halfHeight);
+        sceneCamera.transform.position = new Vector3(position.x, position.y,
+            sceneCamera.transform.position.z);
     }
 }
