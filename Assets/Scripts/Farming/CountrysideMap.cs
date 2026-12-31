@@ -83,7 +83,7 @@ public sealed class CountrysideMap : MonoBehaviour
         map.view = Camera.main;
         map.view.orthographic = true;
         map.PlacePlayer();
-        map.house = new HouseRoom(map.transform, map.view);
+        map.house = new HouseRoom(map.transform, map.view, map.owned);
         map.UpdateCamera(true);
 
         // Only hide the original standalone scenery in the prototype while playing it.
@@ -116,7 +116,7 @@ public sealed class CountrysideMap : MonoBehaviour
         if (!player || !view) return;
         if (InsideHouse)
         {
-            house.Frame();
+            house.Frame(playerView, (Vector2)player.position - Vector2.up * FootOffset);
             return;
         }
         if (CharacterMenu.BlocksGameplay) return;
@@ -152,22 +152,23 @@ public sealed class CountrysideMap : MonoBehaviour
         zoomVelocity = 0;
         Vector2 feet = (Vector2)player.position - Vector2.up * FootOffset;
         house.SetInside(HouseRoom.Contains(feet));
-        if (!InsideHouse)
+        // Una posición válida en la versión anterior puede solaparse ahora
+        // con un mueble o con un obstáculo de la campiña.
+        Physics2D.SyncTransforms();
+        var feetBox = player.GetComponent<BoxCollider2D>();
+        var overlaps = new Collider2D[2];
+        bool Clear(Vector2 p)
         {
-            // A save made on a previous layout may now be under a tree or in water.
-            Physics2D.SyncTransforms();
-            var feetBox = player.GetComponent<BoxCollider2D>();
-            var overlaps = new Collider2D[2];
-            bool Clear(Vector2 p)
-            {
-                int count = Physics2D.OverlapBox(p, feetBox.size + Vector2.one * .06f,
-                    0f, default(ContactFilter2D), overlaps);
-                return count == 0 || (count == 1 && overlaps[0] == feetBox);
-            }
-            if (!Clear(feet))
+            int count = Physics2D.OverlapBox(p, feetBox.size + Vector2.one * (2 * feetBox.edgeRadius),
+                0f, default(ContactFilter2D), overlaps);
+            return count == 0 || (count == 1 && overlaps[0] == feetBox);
+        }
+        if (!Clear(feet))
+        {
+            Vector2 safe = InsideHouse ? HouseRoom.Entrance : Spawn;
+            if (!InsideHouse)
             {
                 float best = float.PositiveInfinity;
-                Vector2 safe = Spawn;
                 for (int y = 0; y < Height - 2; y++)
                 for (int x = 0; x < Width; x++)
                 {
@@ -177,14 +178,17 @@ public sealed class CountrysideMap : MonoBehaviour
                     best = distance;
                     safe = candidate;
                 }
-                feet = safe;
-                player.position = feet + Vector2.up * FootOffset;
-                player.GetComponent<Rigidbody2D>().position = player.position;
             }
+            feet = safe;
+            player.position = feet + Vector2.up * FootOffset;
+            player.GetComponent<Rigidbody2D>().position = player.position;
         }
-        playerView.sortingOrder = InsideHouse ? 1 : Depth(feet.y);
-        if (InsideHouse) house.Frame();
-        else UpdateCamera(true);
+        if (InsideHouse) house.Frame(playerView, feet);
+        else
+        {
+            playerView.sortingOrder = Depth(feet.y);
+            UpdateCamera(true);
+        }
     }
 
     private void UpdateCamera(bool snap)

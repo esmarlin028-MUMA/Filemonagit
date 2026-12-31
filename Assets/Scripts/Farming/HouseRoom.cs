@@ -12,26 +12,25 @@ internal sealed class HouseRoom
     private static readonly Vector2 HalfImage = new(768, 512);
     internal static readonly Vector2 Entrance = FromPixel(new Vector2(765, 860));
 
-    // Coordinates on Casita.png, measured from the top left. Use the same
-    // footprints for collision and for checking a saved position before loading.
-    private static readonly Rect Floor = Rect.MinMaxRect(24, 400, 1510, 917);
-    private static readonly Rect[] Furniture =
-    {
-        Rect.MinMaxRect(1297, 393, 1510, 510), // cama
-        Rect.MinMaxRect(565, 560, 962, 688),   // mesa y taburetes
-        Rect.MinMaxRect(706, 499, 821, 560),   // flores sobre la mesa
-        Rect.MinMaxRect(24, 697, 238, 917),    // librero
-        Rect.MinMaxRect(1266, 776, 1510, 917)  // macetas
-    };
+    // Píxeles de Casita.png desde arriba a la izquierda. La colisión sigue la
+    // base de cada mueble. El ramo y las hojas quedan por encima de los pies.
+    private static readonly Rect Floor = Rect.MinMaxRect(24, 344, 1510, 917);
+    private static readonly Rect Pantry = Rect.MinMaxRect(52, 340, 333, 407);
+    private static readonly Rect Counter = Rect.MinMaxRect(333, 340, 800, 402);
+    private static readonly Rect Oven = Rect.MinMaxRect(800, 340, 1003, 409);
+    private static readonly Rect Bed = Rect.MinMaxRect(1296, 340, 1509, 520);
+    private static readonly Rect Doormat = Rect.MinMaxRect(651, 813, 881, 917);
 
     private readonly GameObject room;
     private readonly List<GameObject> hidden = new();
     private readonly Camera camera;
     private readonly CameraClearFlags outdoorClearFlags;
     private readonly Color outdoorBackground;
+    private readonly Material daylight;
+    private static readonly int FootPosition = Shader.PropertyToID("_Feet");
     internal bool Inside => room.activeSelf;
 
-    internal HouseRoom(Transform map, Camera view)
+    internal HouseRoom(Transform map, Camera view, List<Object> owned)
     {
         camera = view;
         outdoorClearFlags = view.clearFlags;
@@ -43,12 +42,57 @@ internal sealed class HouseRoom
         var background = room.GetComponent<SpriteRenderer>();
         background.sprite = Resources.Load<Sprite>("Casita");
         background.sortingOrder = -100;
+        var shader = Resources.Load<Shader>("CasitaLuz");
+        if (shader && shader.isSupported)
+        {
+            daylight = new Material(shader);
+            owned.Add(daylight);
+            background.sharedMaterial = daylight;
+
+            // Solo el follaje que sobresale de las bases puede tapar al jugador.
+            // Las cuatro piezas usan las mismas UV del fondo y comparten material.
+            var leaves = new Material(daylight);
+            leaves.SetFloat("_Foliage", 1);
+            owned.Add(leaves);
+            Foliage("Ramo de la mesa", 701, 477, 825, 545);
+            Foliage("Hojas sobre el librero", 20, 617, 189, 695);
+            Foliage("Flores del cesto", 1245, 705, 1426, 814);
+            Foliage("Lavanda", 1401, 672, 1505, 798);
+
+            void Foliage(string label, int x, int y, int right, int baseY)
+            {
+                var front = new GameObject(label, typeof(SpriteRenderer)).GetComponent<SpriteRenderer>();
+                front.transform.SetParent(room.transform, false);
+                front.transform.position = FromPixel(new Vector2(x, baseY));
+                var source = background.sprite.texture;
+                var rect = new Rect(x, source.height - baseY, right - x, baseY - y);
+                front.sprite = Sprite.Create(source, rect, Vector2.zero, PixelsPerUnit, 0,
+                    SpriteMeshType.FullRect, Vector4.zero, false);
+                owned.Add(front.sprite);
+                front.sortingOrder = baseY;
+                front.sharedMaterial = leaves;
+            }
+        }
 
         AddBlock(Rect.MinMaxRect(0, 0, 1536, Floor.yMin));
         AddBlock(Rect.MinMaxRect(0, Floor.yMax, 1536, 1024));
         AddBlock(Rect.MinMaxRect(-48, 0, Floor.xMin, 1024));
         AddBlock(Rect.MinMaxRect(Floor.xMax, 0, 1584, 1024));
-        foreach (Rect bounds in Furniture) AddBlock(bounds);
+        AddBlock(Pantry);
+        AddBlock(Counter);
+        AddBlock(Oven);
+        AddBlock(Rect.MinMaxRect(1036, 315, 1108, 376), 14); // planta alta
+        AddBlock(Rect.MinMaxRect(1193, 308, 1291, 382));     // mesita de noche
+        AddBlock(Bed);
+
+        AddBlock(Rect.MinMaxRect(654, 545, 874, 700), 8);   // mesa
+        AddBlock(Rect.MinMaxRect(568, 584, 643, 685), 15);  // taburetes
+        AddBlock(Rect.MinMaxRect(884, 584, 960, 685), 15);
+        AddBlock(Rect.MinMaxRect(30, 695, 241, 912));       // librero
+        AddBlock(Rect.MinMaxRect(1290, 814, 1400, 889), 18); // cesto de flores
+        AddBlock(Rect.MinMaxRect(1418, 798, 1495, 888), 18); // jarrón
+        AddBlock(Rect.MinMaxRect(623, 894, 653, 917));       // postes de entrada
+        AddBlock(Rect.MinMaxRect(880, 894, 910, 917));
     }
 
     private static Vector2 FromPixel(Vector2 point) =>
@@ -57,35 +101,36 @@ internal sealed class HouseRoom
     private static Vector2 Pixel(Vector2 feet) =>
         HalfImage + (feet - Center) * new Vector2(1, -1) * PixelsPerUnit;
 
-    private void AddBlock(Rect bounds)
+    private void AddBlock(Rect bounds, float radius = 0)
     {
         var wall = room.AddComponent<BoxCollider2D>();
         wall.offset = FromPixel(bounds.center) - Center;
-        wall.size = bounds.size / PixelsPerUnit;
+        // edgeRadius crece hacia fuera. Mantener las dimensiones de la imagen.
+        wall.size = (bounds.size - Vector2.one * (2 * radius)) / PixelsPerUnit;
+        wall.edgeRadius = radius / PixelsPerUnit;
     }
 
-    internal static bool Contains(Vector2 feet)
-    {
-        Vector2 point = Pixel(feet);
-        if (!Floor.Contains(point)) return false;
-        foreach (Rect obstacle in Furniture)
-            if (obstacle.Contains(point)) return false;
-        return true;
-    }
+    // Al cargar, SnapCamera comprueba los pies completos contra los colliders
+    // actuales. Una partida anterior puede haber quedado junto a un mueble.
+    internal static bool Contains(Vector2 feet) => Floor.Contains(Pixel(feet));
 
     internal static Place Nearby(Vector2 feet)
     {
         Vector2 p = Pixel(feet);
-        if (p.y >= 803 && p.x >= 635 && p.x <= 895) return Place.Door;
-        if (p.y <= 605 && p.x >= 1200) return Place.Bed;
-        if (p.y <= 528)
-        {
-            if (p.x < 400) return Place.Cabinet;
-            if (p.x < 765) return Place.Sink;
-            if (p.x < 1075) return Place.Oven;
-        }
+        if (Doormat.Contains(p)) return Place.Door;
+        if (AtFront(p, Pantry)) return Place.Cabinet;
+        // Los cajones de la izquierda dan acceso a los gabinetes. Del lavabo
+        // hasta la tabla de cortar se trabaja con el recetario.
+        if (AtFront(p, Counter)) return p.x < 527 ? Place.Cabinet : Place.Sink;
+        if (AtFront(p, Oven)) return Place.Oven;
+        if (AtFront(p, Bed) || p.x >= Bed.xMin - 62 && p.x < Bed.xMin &&
+            p.y >= 444 && p.y <= Bed.yMax + 32) return Place.Bed;
         return Place.None;
     }
+
+    private static bool AtFront(Vector2 point, Rect footprint) =>
+        point.x >= footprint.xMin && point.x < footprint.xMax &&
+        point.y >= footprint.yMax && point.y <= footprint.yMax + 84;
 
     internal void SetInside(bool inside)
     {
@@ -109,11 +154,14 @@ internal sealed class HouseRoom
         }
         room.SetActive(inside);
         camera.clearFlags = inside ? CameraClearFlags.SolidColor : outdoorClearFlags;
-        camera.backgroundColor = inside ? new Color32(82, 27, 47, 255) : outdoorBackground;
+        camera.backgroundColor = inside ? new Color32(29, 49, 48, 255) : outdoorBackground;
     }
 
-    internal void Frame()
+    internal void Frame(SpriteRenderer player, Vector2 feet)
     {
+        Vector2 pixel = Pixel(feet);
+        player.sortingOrder = Mathf.RoundToInt(pixel.y);
+        if (daylight) daylight.SetVector(FootPosition, new Vector4(pixel.x, pixel.y, 0, 0));
         // Fit the complete illustration and reserve a strip below the steps
         // for the interaction prompt on the 1080 × 660 canvas.
         const float halfHeight = 6.25f;
