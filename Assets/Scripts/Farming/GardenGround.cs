@@ -13,7 +13,7 @@ internal sealed class GardenGround
     private readonly GardenFences fences;
     private readonly HashSet<Vector2Int> blocked = new();
     private readonly Dictionary<Vector2Int, TileBase> dug = new();
-    private readonly Collider2D[] overlaps = new Collider2D[1];
+    private readonly List<Collider2D> overlaps = new(8);
     private float flashUntil;
 
     internal GardenGround(Transform map, TileBase soil, Sprite cursor, GardenFences fences)
@@ -37,7 +37,8 @@ internal sealed class GardenGround
         preview = new GameObject("Destino de la pala").AddComponent<SpriteRenderer>();
         preview.transform.SetParent(root, false);
         preview.sprite = cursor;
-        preview.sortingOrder = 2100;
+        // Sobre el suelo, por debajo de Filomena y los objetos del mundo.
+        preview.sortingOrder = 1;
         preview.enabled = false;
     }
 
@@ -61,14 +62,24 @@ internal sealed class GardenGround
     internal bool Preview(Vector2Int cell, CrowFlock flock, bool pressed)
     {
         Vector2 center = (Vector2)cell + Vector2.one * .5f;
-        bool valid = IsGrass(cell) && !dug.ContainsKey(cell) && !flock.Occupies(cell) &&
-            Physics2D.OverlapBox(center, Vector2.one, 0, default(ContactFilter2D), overlaps) == 0;
+        bool valid = IsGrass(cell) && !dug.ContainsKey(cell) && !flock.Occupies(cell) && ClearOfObstacles(center);
         if (pressed && !valid) flashUntil = Time.time + .22f;
         preview.enabled = true;
         preview.transform.position = center;
         preview.color = valid ? new Color32(163, 255, 212, 225) :
             Time.time < flashUntil ? new Color32(255, 64, 91, 255) : new Color32(255, 144, 160, 214);
         return valid;
+    }
+
+    private bool ClearOfObstacles(Vector2 center)
+    {
+        // El margen de contacto de Physics2D alcanza los bordes del bancal
+        // vecino. Esos tramos están dentro de su casilla y Enclose los une.
+        // Mantener la consulta de tamaño completo para los pies y demás objetos.
+        Physics2D.OverlapBox(center, Vector2.one, 0, default(ContactFilter2D), overlaps);
+        foreach (var obstacle in overlaps)
+            if (!obstacle.transform.IsChildOf(root)) return false;
+        return true;
     }
 
     internal void HidePreview() => preview.enabled = false;

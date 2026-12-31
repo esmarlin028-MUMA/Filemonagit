@@ -43,8 +43,15 @@ public sealed class CrowFlock : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (!game || !playerFeet || game.HasEnded || game.Clock.IsStopped ||
-            CharacterMenu.BlocksGameplay || map.InsideHouse) return;
+        if (!game || !playerFeet || game.HasEnded || game.Clock.IsStopped)
+        {
+            if (group) ResetEvent();
+            return;
+        }
+        if (CharacterMenu.BlocksGameplay) return;
+        // Dentro de la casa sigue pasando el tiempo de la huerta. No mostrar
+        // en la habitación una bandada que se haya creado después de entrar.
+        if (group && group.activeSelf == map.InsideHouse) group.SetActive(!map.InsideHouse);
 
         Phase previous = raid.State;
         if (raid.Step(Time.deltaTime, group && Nearby()))
@@ -98,6 +105,7 @@ public sealed class CrowFlock : MonoBehaviour
         crops.Sort((a, b) => (a - center).sqrMagnitude.CompareTo((b - center).sqrMagnitude));
         group = new GameObject("Bandada de cuervos");
         group.transform.SetParent(transform, false);
+        group.SetActive(!map.InsideHouse);
         art ??= new CrowArt();
         for (int i = 0; i < flock.Length; i++)
         {

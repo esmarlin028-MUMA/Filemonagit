@@ -89,7 +89,7 @@ public sealed class CountrysideMap : MonoBehaviour
         if (!map.atlas) map.atlas = Resources.Load<Texture2D>("Campina");
         var art = new Dictionary<string, Sprite>();
         foreach (var sprite in Resources.LoadAll<Sprite>("Huerta")) art.Add(sprite.name, sprite);
-        map.AlignHedges(art);
+        map.AlignExterior(art);
         map.Fences = new GardenFences(map.transform, art, map.Slice(888, 384, 48, 58));
         map.Garden = new GardenGround(map.transform, map.Terrain(32), art["CursorPala"], map.Fences);
         map.PlacePlayer();
@@ -107,10 +107,17 @@ public sealed class CountrysideMap : MonoBehaviour
     internal bool TryVault(Vector2 feet, Vector2Int facing, out Collider2D rail, out Vector2 landing) =>
         Fences.TryVault(feet, facing, out rail, out landing);
 
-    private void AlignHedges(Dictionary<string, Sprite> art)
+    private void AlignExterior(Dictionary<string, Sprite> art)
     {
         foreach (Transform child in transform)
         {
+            if (child.name == "Casa")
+            {
+                // La columna 512 aún contiene flores de la baldosa contigua.
+                // Recortar seis píxeles por lado conserva el centro y la puerta.
+                child.GetComponent<SpriteRenderer>().sprite = Slice(518, 0, 484, 384);
+                continue;
+            }
             bool roses = child.name == "Flores";
             if (!roses && child.name != "Arbusto") continue;
             var p = child.localPosition;
@@ -194,6 +201,7 @@ public sealed class CountrysideMap : MonoBehaviour
         Physics2D.SyncTransforms();
         var feetBox = player.GetComponent<BoxCollider2D>();
         var overlaps = new Collider2D[2];
+        if (!InsideHouse && Cow) Cow.ClearRestoredFences(overlaps);
         bool Clear(Vector2 p)
         {
             int count = Physics2D.OverlapBox(p, feetBox.size + Vector2.one * (2 * feetBox.edgeRadius),
@@ -340,7 +348,7 @@ public sealed class CountrysideMap : MonoBehaviour
 
     private void BuildLandmarks()
     {
-        var house = Prop("Casa", Slice(512, 0, 496, 384), 8, 14);
+        var house = Prop("Casa", Slice(518, 0, 484, 384), 8, 14);
         Footprint(house, 6.77f, 3.14f, .4f);
         Fence(2, 6, 12.6f);
         Fence(10, 14, 12.6f);

@@ -1,0 +1,4 @@
+# Caché local del editor y datos personales de exportación
+.godot/
+export_credentials.cfg
+*.tmp

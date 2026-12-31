@@ -76,7 +76,7 @@ internal sealed class GardenFences
         foreach (int side in new[] { -1, 1 })
         {
             float mid = x + side * ((halfGap + 1) / 2);
-            Piece(root, crossbar, new Vector2(mid + side * .0625f, y), halfGap - .125f - 1, 58f / 64);
+            Piece(root, crossbar, new Vector2(mid - side * .0625f, y), halfGap - 1.125f, 58f / 64);
             Barrier(root, new Vector2(mid - side * .125f, y + .16f), new Vector2(halfGap - .75f, .32f));
         }
         gates.Add(MakeGate(root, new Vector2(x, y + .16f), false));

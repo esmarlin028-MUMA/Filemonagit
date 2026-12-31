@@ -50,6 +50,28 @@ public sealed class Berta : MonoBehaviour
                hit[0].collider == playerFeet;
     }
 
+    internal void ClearRestoredFences(Collider2D[] overlaps)
+    {
+        // La partida guarda las cercas, pero Berta puede haber paseado hasta
+        // una de ellas. El camino junto a casa siempre queda libre de bancales.
+        bool Free(Vector2 point)
+        {
+            int count = Physics2D.OverlapBox(point, feet.size + Vector2.one * (2 * feet.edgeRadius),
+                0, default(ContactFilter2D), overlaps);
+            return count == 0 || count == 1 && overlaps[0] == feet;
+        }
+        if (Free(body.position)) return;
+        for (int i = 0; i < 3; i++)
+        {
+            Vector2 candidate = home + Vector2.right * i;
+            if (!Free(candidate)) continue;
+            body.position = candidate;
+            transform.position = candidate;
+            pause = 1.5f;
+            return;
+        }
+    }
+
     private void FixedUpdate()
     {
         if (CharacterMenu.BlocksGameplay) return;
