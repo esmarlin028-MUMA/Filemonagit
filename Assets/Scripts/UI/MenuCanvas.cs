@@ -9,11 +9,14 @@ using Kind = MenuIcons.Kind;
 internal sealed class MenuCanvas : IDisposable
 {
     private readonly RectTransform root, page;
+    private RectTransform viewport, content;
+    private Rect visibleArea;
+    private bool inList;
     private readonly Font font;
     private readonly MenuIcons icons = new();
     private readonly List<Image> images = new();
     private readonly List<Text> labels = new();
-    private readonly List<(Rect bounds, Action click)> controls = new();
+    private readonly List<(Rect bounds, Action click, bool inList)> controls = new();
     private readonly Sprite paper, tab, portrait, landscape;
     private int imageCount, labelCount;
 
@@ -32,7 +35,7 @@ internal sealed class MenuCanvas : IDisposable
         root.SetParent(owner, false);
         var overlay = canvas.GetComponent<Canvas>();
         overlay.renderMode = RenderMode.ScreenSpaceOverlay;
-        overlay.sortingOrder = 1000;
+        overlay.sortingOrder = 3000;
         var scaler = canvas.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1080, 660);
@@ -54,6 +57,7 @@ internal sealed class MenuCanvas : IDisposable
     {
         labelCount = imageCount = 0;
         controls.Clear();
+        if (viewport && !open) viewport.gameObject.SetActive(false);
         if (!open) return;
         var shade = Box(0, 0, 0, 0, new Color32(38, 24, 51, 158));
         shade.raycastTarget = true;
@@ -71,20 +75,68 @@ internal sealed class MenuCanvas : IDisposable
         for (int i = labelCount; i < labels.Count; i++) labels[i].gameObject.SetActive(false);
     }
 
-    public void Click(Vector2 screenPosition)
+    public void AlignTopLeft(int margin)
+    {
+        page.anchorMin = page.anchorMax = page.pivot = Vector2.up;
+        page.anchoredPosition = new Vector2(margin, -margin);
+    }
+
+    // Los elementos y sus zonas de clic se dibujan en coordenadas de la lista.
+    // Desplazarla sólo mueve un RectTransform, sin reconstruir las filas.
+    public void BeginList(Rect area)
+    {
+        if (!viewport)
+        {
+            viewport = (RectTransform)new GameObject("Ventana", typeof(RectTransform), typeof(RectMask2D)).transform;
+            viewport.SetParent(page, false);
+            viewport.anchorMin = viewport.anchorMax = viewport.pivot = Vector2.up;
+            content = (RectTransform)new GameObject("Filas", typeof(RectTransform)).transform;
+            content.SetParent(viewport, false);
+            content.anchorMin = content.anchorMax = content.pivot = Vector2.up;
+        }
+        visibleArea = area;
+        viewport.gameObject.SetActive(true);
+        viewport.SetAsLastSibling();
+        viewport.anchoredPosition = new Vector2(area.x, -area.y);
+        viewport.sizeDelta = area.size;
+        inList = true;
+    }
+
+    public void EndList(int height)
+    {
+        content.sizeDelta = new Vector2(visibleArea.width, height);
+        inList = false;
+    }
+
+    public void ScrollTo(float y) => content.anchoredPosition = new Vector2(0, y);
+
+    public Vector2 PagePoint(Vector2 screenPosition)
     {
         RectTransformUtility.ScreenPointToLocalPointInRectangle(page, screenPosition, null, out var local);
-        var point = new Vector2(local.x + 500, 292 - local.y);
+        return new Vector2(local.x - page.rect.xMin, page.rect.yMax - local.y);
+    }
+
+    public void Click(Vector2 screenPosition)
+    {
+        var point = PagePoint(screenPosition);
         for (int i = controls.Count - 1; i >= 0; i--)
         {
-            if (!controls[i].bounds.Contains(point)) continue;
-            controls[i].click();
+            var control = controls[i];
+            var target = point;
+            if (control.inList)
+            {
+                if (!visibleArea.Contains(point)) continue;
+                target -= visibleArea.position;
+                target.y += content.anchoredPosition.y;
+            }
+            if (!control.bounds.Contains(target)) continue;
+            control.click();
             return;
         }
     }
 
     public void Button(float x, float y, float w, float h, Action click) =>
-        controls.Add((new Rect(x, y, w, h), click));
+        controls.Add((new Rect(x, y, w, h), click, inList));
 
     private T Place<T>(List<T> pool, ref int index, float x, float y, float w, float h)
         where T : Graphic
@@ -98,7 +150,8 @@ internal sealed class MenuCanvas : IDisposable
         graphic.gameObject.SetActive(true);
         graphic.raycastTarget = false;
         var rect = graphic.rectTransform;
-        if (rect.parent != page) rect.SetParent(page, false);
+        var parent = inList ? content : page;
+        if (rect.parent != parent) rect.SetParent(parent, false);
         rect.SetAsLastSibling();
         rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0, 1);
         rect.anchoredPosition = new Vector2(x, -y);
@@ -116,7 +169,7 @@ internal sealed class MenuCanvas : IDisposable
     }
 
     public void Card(int x, int y, int w, int h) => Box(x, y, w, h, Color.white, paper);
-    public void Tint(int x, int y, int w, int h, Color color) => Box(x, y, w, h, color, tab);
+    public Image Tint(int x, int y, int w, int h, Color color) => Box(x, y, w, h, color, tab);
     public void Icon(Kind kind, int x, int y, int size) =>
         Box(x, y, size, size, Color.white, icons.Get(kind));
 

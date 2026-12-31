@@ -49,7 +49,7 @@ public static class CountrysideSceneBaker
             {
                 if (item.TryGetComponent(out CountrysideMap existing))
                 {
-                    if (existing.LayoutVersion >= 2)
+                    if (existing.LayoutVersion >= CountrysideMap.CurrentLayout)
                         return;
                     oldRoot = item;
                 }
@@ -60,25 +60,32 @@ public static class CountrysideSceneBaker
             }
             if (camera == null || player == null)
                 throw new InvalidOperationException("Filemonasave necesita Main Camera y PlayerController2D.");
-            if (AssetDatabase.LoadAssetAtPath<UObject>(AssetPath) != null)
-                throw new InvalidOperationException("El catálogo ampliado ya existe sin una escena correspondiente.");
+            var catalog = AssetDatabase.LoadAssetAtPath<Tile>(AssetPath);
+            if (catalog == null && AssetDatabase.LoadMainAssetAtPath(AssetPath) != null)
+                throw new InvalidOperationException("El catálogo de la campiña no es válido.");
 
             root = new GameObject("Campiña", typeof(Grid), typeof(CountrysideMap));
             SceneManager.MoveGameObjectToScene(root, scene);
             var map = root.GetComponent<CountrysideMap>();
-            map.BuildForEditor();
+            map.BuildForEditor(catalog != null ? AssetDatabase.LoadAllAssetsAtPath(AssetPath) :
+                Array.Empty<UObject>());
 
-            var catalog = ScriptableObject.CreateInstance<Tile>();
-            catalog.name = "Catálogo de la campiña";
-            AssetDatabase.CreateAsset(catalog, AssetPath);
-            createdAsset = true;
+            // Preserve the catalog GUID and the existing sprites' local IDs on layout upgrades.
+            if (catalog == null)
+            {
+                catalog = ScriptableObject.CreateInstance<Tile>();
+                catalog.name = "Catálogo de la campiña";
+                AssetDatabase.CreateAsset(catalog, AssetPath);
+                createdAsset = true;
+            }
             foreach (var item in map.GeneratedAssets)
                 if (item is Sprite)
                     AssetDatabase.AddObjectToAsset(item, AssetPath);
             foreach (var item in map.GeneratedAssets)
                 if (item is Tile)
                     AssetDatabase.AddObjectToAsset(item, AssetPath);
-            AssetDatabase.SaveAssets();
+            EditorUtility.SetDirty(catalog);
+            AssetDatabase.SaveAssetIfDirty(catalog);
             foreach (var item in map.GeneratedAssets)
                 if (!EditorUtility.IsPersistent(item))
                     throw new InvalidOperationException($"No se pudo guardar el recurso {item.name}.");

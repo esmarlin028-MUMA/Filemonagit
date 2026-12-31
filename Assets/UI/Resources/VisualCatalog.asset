@@ -45,6 +45,24 @@ MonoBehaviour:
     quality: 0
     sprite: {fileID: 8849607364083798082, guid: 03800b873a9a139448284545ffd27479, type: 3}
     wateredSprite: {fileID: 0}
+  produce:
+  - {fileID: 8236432160196758994, guid: ef0c96a474e9c4148a390312e4315576, type: 3}
+  - {fileID: 2992167589380492521, guid: 8cc5b3029a396404089ce0b884d715d4, type: 3}
+  - {fileID: 3509132264756439308, guid: 82faf13b4211a374788707143cf20318, type: 3}
+  - {fileID: 726014367942371090, guid: 7b47709ab2581a945a0d079e7ef90ef8, type: 3}
+  - {fileID: 2886686709200951543, guid: 65320aab55808484e91a10e86283db1e, type: 3}
+  seeds:
+  - {fileID: 3518153835537176428, guid: 1549d087161c3234b9324c057c8edf7b, type: 3}
+  - {fileID: 5793058249675449423, guid: 699f088bb57b2f443a634ae62ac9cf45, type: 3}
+  - {fileID: -5917278423426705306, guid: 05afc34048c3829469170fe8dadf6a80, type: 3}
+  - {fileID: 2484789628753912743, guid: 61145bad3560caa4f84b009d0dcad0ef, type: 3}
+  - {fileID: -7062717931441745479, guid: 1b27aa10725d2d44e8bc87adf00680ff, type: 3}
+  sprouts:
+  - {fileID: 7034753908426639344, guid: d9d5a61b634c7964e9aabbc042780bcd, type: 3}
+  - {fileID: -1105361042003396728, guid: 68152ef3aa46d4948a4faf6d521b52fa, type: 3}
+  - {fileID: 1585445711282129055, guid: ea8daf41cc417f844a4ec8a866883db9, type: 3}
+  - {fileID: -1925551407780165074, guid: 6aa0c59740558794bbde185b92b9db12, type: 3}
+  - {fileID: -6824533349422424790, guid: 06a10bf4361959243a6f0e2933064afb, type: 3}
   chapters:
   - data: {fileID: 3466244573670783589}
     visual:

@@ -7,11 +7,12 @@ using UnityEngine.Tilemaps;
 // Coordinates start at the southwest corner. The editor can bake this layout into a scene.
 public sealed class CountrysideMap : MonoBehaviour
 {
+    public const int CurrentLayout = 4;
     private const int Width = 72;
     private const int Height = 44;
     private const int TileSize = 64;
     private const float FootOffset = .80f;
-    private static readonly Vector2 Spawn = new(13.5f, 10.5f);
+    private static readonly Vector2 Spawn = new(8, 12.45f);
 
     [SerializeField, Min(3f)] private float cameraSize = 5.5f;
     [SerializeField, HideInInspector] private int layoutVersion;
@@ -22,6 +23,8 @@ public sealed class CountrysideMap : MonoBehaviour
     private Camera view;
     private Transform player;
     private SpriteRenderer playerView;
+    private HouseRoom house;
+    public bool InsideHouse => house != null && house.Inside;
     private bool overview;
     private Vector2 cameraVelocity;
     private float zoomVelocity;
@@ -54,8 +57,9 @@ public sealed class CountrysideMap : MonoBehaviour
                 break;
             }
 
-        if (map != null && map.layoutVersion < 2)
+        if (map != null && map.layoutVersion < CurrentLayout)
         {
+            map.gameObject.SetActive(false);
             Destroy(map.gameObject);
             map = null;
         }
@@ -79,6 +83,7 @@ public sealed class CountrysideMap : MonoBehaviour
         map.view = Camera.main;
         map.view.orthographic = true;
         map.PlacePlayer();
+        map.house = new HouseRoom(map.transform, map.view);
         map.UpdateCamera(true);
 
         // Only hide the original standalone scenery in the prototype while playing it.
@@ -102,13 +107,19 @@ public sealed class CountrysideMap : MonoBehaviour
         if (!controller.TryGetComponent(out BoxCollider2D feet))
             feet = controller.gameObject.AddComponent<BoxCollider2D>();
         feet.offset = Vector2.down * FootOffset;
-        feet.size = new Vector2(.64f, .34f);
-        feet.edgeRadius = .05f;
+        feet.size = new Vector2(.48f, .25f);
+        feet.edgeRadius = .035f;
     }
 
     private void LateUpdate()
     {
-        if (!player || !view || CharacterMenu.BlocksGameplay) return;
+        if (!player || !view) return;
+        if (InsideHouse)
+        {
+            house.Frame();
+            return;
+        }
+        if (CharacterMenu.BlocksGameplay) return;
         if (Keyboard.current != null && Keyboard.current.tabKey.wasPressedThisFrame)
             overview = !overview;
 
@@ -120,7 +131,18 @@ public sealed class CountrysideMap : MonoBehaviour
     internal bool ContainsPlayer(Vector2 position)
     {
         float y = position.y - FootOffset;
-        return position.x >= 0 && position.x <= Width && y >= 0 && y <= Height - 1.5f;
+        return position.x >= 0 && position.x <= Width && y >= 0 && y <= Height - 1.5f ||
+               HouseRoom.Contains(new Vector2(position.x, y));
+    }
+
+    internal void WalkThroughDoor(Vector2 outside)
+    {
+        Vector2 feet = InsideHouse ? outside + Vector2.down * .85f : HouseRoom.Entrance;
+        var body = player.GetComponent<Rigidbody2D>();
+        body.linearVelocity = Vector2.zero;
+        body.position = feet + Vector2.up * FootOffset;
+        player.position = body.position;
+        SnapCamera();
     }
 
     internal void SnapCamera()
@@ -128,7 +150,41 @@ public sealed class CountrysideMap : MonoBehaviour
         overview = false;
         cameraVelocity = Vector2.zero;
         zoomVelocity = 0;
-        UpdateCamera(true);
+        Vector2 feet = (Vector2)player.position - Vector2.up * FootOffset;
+        house.SetInside(HouseRoom.Contains(feet));
+        if (!InsideHouse)
+        {
+            // A save made on a previous layout may now be under a tree or in water.
+            Physics2D.SyncTransforms();
+            var feetBox = player.GetComponent<BoxCollider2D>();
+            var overlaps = new Collider2D[2];
+            bool Clear(Vector2 p)
+            {
+                int count = Physics2D.OverlapBox(p, feetBox.size + Vector2.one * .06f,
+                    0f, default(ContactFilter2D), overlaps);
+                return count == 0 || (count == 1 && overlaps[0] == feetBox);
+            }
+            if (!Clear(feet))
+            {
+                float best = float.PositiveInfinity;
+                Vector2 safe = Spawn;
+                for (int y = 0; y < Height - 2; y++)
+                for (int x = 0; x < Width; x++)
+                {
+                    Vector2 candidate = new(x + .5f, y + .5f);
+                    float distance = (candidate - feet).sqrMagnitude;
+                    if (distance >= best || !Clear(candidate)) continue;
+                    best = distance;
+                    safe = candidate;
+                }
+                feet = safe;
+                player.position = feet + Vector2.up * FootOffset;
+                player.GetComponent<Rigidbody2D>().position = player.position;
+            }
+        }
+        playerView.sortingOrder = InsideHouse ? 1 : Depth(feet.y);
+        if (InsideHouse) house.Frame();
+        else UpdateCamera(true);
     }
 
     private void UpdateCamera(bool snap)
@@ -142,7 +198,7 @@ public sealed class CountrysideMap : MonoBehaviour
         float visibleHalfHeight = view.orthographicSize;
         float visibleHalfWidth = visibleHalfHeight * aspect;
         float x = overview ? Width * .5f : Mathf.Clamp(feet.x, visibleHalfWidth, Width - visibleHalfWidth);
-        float y = overview ? Height * .5f : Mathf.Clamp(feet.y + 1.5f, visibleHalfHeight, Height - visibleHalfHeight);
+        float y = overview ? Height * .5f : Mathf.Clamp(feet.y + 2.1f, visibleHalfHeight, Height - visibleHalfHeight);
         Vector2 target = new(x, y);
         Vector2 current = view.transform.position;
         Vector2 position = snap ? target : Vector2.SmoothDamp(current, target, ref cameraVelocity, .16f);
@@ -153,28 +209,37 @@ public sealed class CountrysideMap : MonoBehaviour
         view.transform.position = new Vector3(position.x, position.y, -10f);
     }
 
-    // Rows 7 and 8 of the atlas combine the borders of the original Camino tiles.
-    // Keep the three exits open by extending the road beyond the map bounds.
-    private static bool Road(int x, int y) =>
-        (x <= 18 && y >= 9 && y <= 11) ||
-        (x >= 6 && x <= 9 && y >= 12 && y <= 13) ||
-        (x >= 16 && x <= 18 && y >= 5 && y <= 11) ||
-        (x >= 16 && y >= 5 && y <= 7) ||
-        (x >= 21 && x <= 23 && y <= 7) ||
-        (x >= 34 && x <= 36 && y >= 7 && y <= 37) ||
-        (x >= 18 && x <= 60 && y >= 20 && y <= 22) ||
-        (x >= 53 && x <= 55 && y >= 21 && y <= 36) ||
-        (x >= 35 && y >= 35 && y <= 37);
+    // Two-tile lanes connect the front steps, produce stand and north garden.
+    // The four short lanes in the middle enclose a flower garden.
+    private static readonly RectInt[] Lanes =
+    {
+        new(7, 9, 2, 5), new(5, 9, 28, 2), new(5, 7, 2, 2),
+        new(18, 4, 2, 5), new(18, 4, 7, 2),
+        new(15, 11, 2, 20), new(8, 22, 7, 2), new(7, 22, 2, 9),
+        new(9, 29, 6, 2), new(15, 29, 22, 2),
+        new(31, 11, 2, 14), new(33, 17, 8, 2), new(33, 23, 8, 2),
+        new(39, 19, 2, 4), new(35, 25, 2, 12), new(37, 35, 20, 2),
+        new(41, 19, 16, 2), new(46, 21, 2, 6), new(55, 21, 2, 14),
+        new(55, 9, 2, 10), new(33, 9, 22, 2), new(57, 14, 9, 2)
+    };
+
+    private static bool Road(int x, int y)
+    {
+        var point = new Vector2Int(x, y);
+        foreach (var lane in Lanes)
+            if (lane.Contains(point)) return true;
+        return false;
+    }
 
     private static int RoadTile(int x, int y)
     {
+        bool porch = y == 13 && (x == 7 || x == 8);
         int edges = 0;
-        if (!Road(x, y + 1) && y != 13) edges |= 1;
+        if (!porch && !Road(x, y + 1)) edges |= 1;
         if (!Road(x + 1, y)) edges |= 2;
         if (!Road(x, y - 1)) edges |= 4;
         if (!Road(x - 1, y)) edges |= 8;
-        // Inside a bend, the missing diagonal needs its own grassy corner.
-        if (edges == 0 && y != 13)
+        if (edges == 0)
         {
             if (!Road(x + 1, y + 1)) return 72;
             if (!Road(x + 1, y - 1)) return 73;
@@ -184,6 +249,10 @@ public sealed class CountrysideMap : MonoBehaviour
         return 56 + edges;
     }
 
+    private static bool Cultivated(int x, int y) =>
+        x >= 2 && x < 10 && y >= 3 && y < 7 ||
+        x >= 42 && x < 54 && y >= 27 && y < 33;
+
     private void BuildGround()
     {
         var grass = Layer("Pradera", -50);
@@ -191,41 +260,23 @@ public sealed class CountrysideMap : MonoBehaviour
         var field = Layer("Huerta", -30);
         var details = Layer("Hierba", -20);
         var random = new System.Random(1842);
-        int[] meadow = { 0, 0, 0, 0, 1, 2, 2, 2, 3, 3, 4, 5 };
         for (int y = 0; y < Height; y++)
         for (int x = 0; x < Width; x++)
         {
             var cell = new Vector3Int(x, y);
-            grass.SetTile(cell, Terrain(meadow[random.Next(meadow.Length)]));
+            // Clear verges, scattered shoots and small groups of daisies in the meadow.
+            float patch = Mathf.PerlinNoise(x * .22f + 8.2f, y * .22f);
+            int tile = patch > .69f ? random.Next(3, 6) :
+                patch > .48f ? random.Next(0, 3) : 0;
+            grass.SetTile(cell, Terrain(tile));
             if (Road(x, y))
                 path.SetTile(cell, Terrain(RoadTile(x, y)));
+            else if (!Cultivated(x, y) && patch > .55f && random.Next(8) == 0)
+                details.SetTile(cell, Terrain(random.Next(48, 51)));
         }
-
+        // Keep the cell keys of every harvest from earlier saves.
         PlantField(field, 2, 3, 8, 4);
         PlantField(field, 42, 27, 12, 6);
-
-        Vector2Int[] tufts = {
-            new(1, 13), new(3, 12), new(2, 17), new(12, 12), new(13, 17), new(14, 18),
-            new(16, 14), new(18, 18), new(19, 14), new(21, 16), new(21, 11), new(23, 9),
-            new(26, 16), new(30, 16), new(32, 12), new(33, 9), new(34, 18), new(1, 2),
-            new(10, 7), new(13, 3), new(15, 1), new(19, 2), new(25, 3), new(33, 2)
-        };
-        foreach (var p in tufts)
-            details.SetTile(new Vector3Int(p.x, p.y), Terrain(random.Next(48, 51)));
-
-        // Sparse, repeatable meadow texture leaves the paths and play areas readable.
-        for (int i = 0; i < 540; i++)
-        {
-            int x = random.Next(1, Width - 1);
-            int y = random.Next(1, Height - 1);
-            if (Road(x, y) || (x <= 11 && y <= 8) ||
-                (x <= 15 && y >= 13) || (x >= 23 && y >= 9 && y <= 16) ||
-                (x >= 12 && x <= 15 && y >= 9 && y <= 12) ||
-                (x >= 41 && x <= 55 && y >= 26 && y <= 34) ||
-                (x >= 48 && x <= 62 && y >= 11 && y <= 19))
-                continue;
-            details.SetTile(new Vector3Int(x, y), Terrain(random.Next(48, 51)));
-        }
     }
 
     private void PlantField(Tilemap field, int originX, int originY, int width, int height)
@@ -241,91 +292,189 @@ public sealed class CountrysideMap : MonoBehaviour
             field.SetTile(new Vector3Int(originX + x, originY + y), Terrain(id));
             int crop = (x / 3 + y / 3) % crops.Length;
             var plant = Slice(crops[crop], 904, 128, 120);
-            Prop(names[crop], plant, originX + x + .5f, originY + y + .125f)
-                .localScale = Vector3.one * .5f;
+            Prop(names[crop], plant, originX + x + .5f, originY + y + .105f)
+                .localScale = Vector3.one * .43f;
         }
     }
 
     private void BuildLandmarks()
     {
-        Prop("Casa", Slice(512, 0, 496, 384), 8, 14);
-        Block("Fachada", 8, 16.9f, 6.875f, 5.1f);
-        Fence(2, 5, 13);
-        Fence(11, 14, 13);
-        Fence(2, 9, 2);
-        Fence(26, 33, 1);
-
-        var pond = Prop("Estanque", Slice(0, 576, 528, 328), 27, 10);
-        pond.GetComponent<SpriteRenderer>().sortingOrder = -10;
-        var bank = pond.gameObject.AddComponent<PolygonCollider2D>();
-        // Local coordinates are relative to the bottom centre of the pond.
-        bank.points = new Vector2[] {
-            new(-3.86f, 1.9f), new(-3.42f, 3.37f), new(-2.4f, 4.12f), new(-.74f, 4.12f),
-            new(.15f, 4.65f), new(1.6f, 4.65f), new(2.24f, 4.2f), new(2.43f, 3.26f),
-            new(3.47f, 2.83f), new(3.87f, 2.05f), new(3.58f, 1.12f), new(2.6f, .49f),
-            new(.05f, .53f), new(-1.5f, .34f), new(-2.99f, .65f), new(-3.74f, 1.22f)
-        };
-
-        Prop("Jeep", Slice(512, 384, 192, 126), 28.5f, 2);
-        Block("Jeep", 28.5f, 2.65f, 2.76f, 1.06f);
-        Prop("Sacos", Slice(704, 384, 70, 64), 30.625f, 2);
-        Prop("Caja", Slice(780, 384, 70, 76), 31.75f, 2);
-        Block("Sacos y caja", 31.18f, 2.45f, 2.12f, .78f);
-        Prop("Paca", Slice(256, 384, 64, 64), 11.5f, 4);
-        Prop("Paca redonda", Slice(320, 384, 64, 64), 12.5f, 4);
-        Block("Paja", 12, 4.46f, 1.8f, .74f);
-
-        var flowers = Slice(868, 672, 146, 134);
-        var shrub = Slice(744, 672, 124, 96);
-        var tree = Slice(744, 512, 228, 158);
-        var cherry = Slice(528, 512, 208, 250);
-        Prop("Flores", flowers, 3.5f, 14);
-        Prop("Flores", flowers, 12.5f, 14);
-        Prop("Flores", flowers, 32.5f, 15);
-        Prop("Arbusto", shrub, 34, 16);
-        Prop("Arbusto", shrub, 21, 12);
-        Prop("Arbusto", shrub, 1, 6);
-        Prop("Arbusto", shrub, 34, 3);
-        Prop("Arbusto", shrub, 16, 20);
-        Prop("Arbusto", shrub, 25, 19);
-        foreach (int x in new[] { 1, 13, 18, 23, 29, 42, 55, 69 })
+        var house = Prop("Casa", Slice(512, 0, 496, 384), 8, 14);
+        Footprint(house, 6.77f, 3.14f, .4f);
+        Fence(2, 6, 12.6f);
+        Fence(10, 14, 12.6f);
+        foreach (float side in new[] { -1f, 1f })
         {
-            var canopy = x == 1 || x == 35 ? cherry : tree;
-            float bottom = Height - canopy.rect.height / TileSize;
-            var trunk = Prop("Árbol", canopy, x, bottom);
-            if (x == 35) trunk.GetComponent<SpriteRenderer>().flipX = true;
-            Block("Tronco", x, bottom + .48f, .8f, .6f);
+            Tree(8 + side * 5.65f, 16.5f, Species.Cerezo);
+            Bush(8 + side * 4.75f, 13.8f, true);
+            Pot(8 + side * 1.45f, 13.55f);
         }
 
-        // A second pond and scattered groves give the larger map distinct destinations.
-        var upperPond = Prop("Estanque del norte", Slice(0, 576, 528, 328), 60, 27);
-        upperPond.GetComponent<SpriteRenderer>().sortingOrder = -10;
-        Block("Orilla del norte", 60, 29.3f, 6.7f, 3.2f);
-        foreach (Vector2 point in new[] {
-            new Vector2(40, 15), new Vector2(45, 12), new Vector2(50, 17),
-            new Vector2(62, 16), new Vector2(67, 23), new Vector2(42, 39),
-            new Vector2(58, 40), new Vector2(68, 39) })
-        {
-            Prop("Árbol", tree, point.x, point.y);
-            Block("Tronco", point.x, point.y + .48f, .8f, .6f);
-        }
-        foreach (Vector2 point in new[] {
-            new Vector2(40, 25), new Vector2(48, 35), new Vector2(66, 33),
-            new Vector2(27, 30), new Vector2(17, 27) })
-            Prop("Flores", flowers, point.x, point.y);
+        // Kitchen garden and the farm stand share the south lane.
+        Fence(1.5f, 10.5f, 1.75f);
+        Fence(1.5f, 4.5f, 7.45f);
+        Fence(7.5f, 10.5f, 7.45f);
+        Hay(11.6f, 4.5f);
+        Bush(12.9f, 6.7f, true);
+        Tree(14, 3, Species.Melocotonero);
+        Fence(17, 25, 2.6f);
+        Solid("Jeep", Slice(512, 384, 192, 126), 21.6f, 6.15f, 2.72f, 1.04f, .12f);
+        Solid("Sacos", Slice(704, 384, 70, 64), 23.74f, 6.15f, .92f, .62f, .09f);
+        Solid("Caja", Slice(780, 384, 70, 76), 24.9f, 6.15f, .92f, .76f, .1f);
+        Bush(26.5f, 4.3f, true);
+        Tree(27.4f, 6.1f);
+        Hay(28.15f, 3.2f);
 
-        // Keep the character's head on screen when the feet reach the north edge.
+        Pond("Estanque", 26, 12.4f);
+        Pond("Estanque del norte", 62.4f, 26.5f);
+
+        // A ring of blooms at the crossroads and a shaded orchard to the west.
+        Tree(36, 20.25f, Species.Cerezo);
+        Bush(34.3f, 19.55f, true);
+        Bush(37.7f, 19.55f, true);
+        Pot(36, 19.45f);
+        for (int i = 0; i < 4; i++)
+        for (int j = 0; j < 3; j++)
+            Tree(19.1f + i * 3.12f, 18.9f + j * 3.45f, Species.Melocotonero);
+        Fence(19, 22, 27.5f);
+        Fence(25, 28, 27.5f);
+        Bush(18.8f, 23.7f, true);
+        Bush(28.6f, 23.7f, true);
+        Tree(11.9f, 25.8f, Species.Cerezo);
+        Bush(10.65f, 25.3f);
+        Bush(13.1f, 25.3f, true);
+
+        // Both gates face the approach to the northern vegetable beds.
+        Fence(41, 45, 25.8f);
+        Fence(49, 54, 25.8f);
+        Fence(41, 54, 33.55f);
+        Pot(45.3f, 25.25f);
+        Pot(48.7f, 25.25f);
+        Hay(42.4f, 23.8f);
+        Tree(51.5f, 22.25f, Species.Cerezo);
+        Bush(53.45f, 22.55f);
+        Tree(39, 29.6f, Species.Melocotonero);
+        Bush(39.45f, 28f, true);
+        Fence(62, 67, 12.5f);
+        Bush(66.9f, 14.25f, true);
+        Pot(65.35f, 16.25f);
+        Pot(63.5f, 16.25f);
+
+        // Framed clearings instead of isolated props on the walking paths.
+        foreach (var p in new Vector2[] {
+            new(4, 22), new(3.7f, 29), new(10, 35), new(21, 34.7f),
+            new(30, 33.4f), new(44, 14.4f), new(51.5f, 13.1f),
+            new(61.5f, 18.7f), new(65.5f, 34.8f), new(36, 5), new(50, 4.3f),
+            new(62.2f, 7.5f) })
+            Grove(p.x, p.y);
+
+        // A slightly staggered woodland edge leaves passages around both gardens.
+        var random = new System.Random(91);
+        for (int x = 2; x <= 70; x += 3)
+        {
+            Tree(x, 39.3f + random.Next(8) * .11f, x % 4 == 0 ? Species.Roble : Species.Pino);
+            if (x > 29) Tree(x, .25f + random.Next(6) * .1f, x % 4 == 0 ? Species.Cerezo : Species.Roble);
+        }
+        for (int y = 4; y <= 37; y += 3)
+        {
+            Tree(69.3f + random.Next(8) * .15f, y, y % 5 == 0 ? Species.Roble : Species.Pino);
+            if (y >= 19) Tree(1.8f + random.Next(5) * .18f, y, y % 4 == 0 ? Species.Cerezo : Species.Roble);
+        }
         Block("Norte", Width / 2f, Height - 1f, Width, 1);
         Block("Sur", Width / 2f, -.5f, Width, 1);
         Block("Este", Width + .5f, Height / 2f, 1, Height);
         Block("Oeste", -.5f, Height / 2f, 1, Height);
     }
 
-    private void Fence(int start, int end, int y)
+    private void Grove(float x, float y)
+    {
+        int variant = Mathf.RoundToInt(x + y) % 3;
+        float side = variant == 0 ? -1 : 1;
+        Tree(x - side * 1.35f, y + 1.1f, y > 30 ? Species.Pino : Species.Roble);
+        Tree(x + side * 1.2f, y + .45f, variant == 1 ? Species.Cerezo : Species.Roble);
+        Bush(x - side * .55f, y - .35f, variant == 2);
+        if (variant != 2) Bush(x + side * 1.3f, y - .9f, variant == 0);
+    }
+
+    private void Pond(string name, float x, float y)
+    {
+        var pond = Prop(name, Slice(0, 576, 528, 328), x, y);
+        pond.GetComponent<SpriteRenderer>().sortingOrder = -10;
+        // Trace the water, leaving the sandy shoreline walkable on both ponds.
+        pond.gameObject.AddComponent<PolygonCollider2D>().points = new Vector2[] {
+            new(-3.76f, 1.94f), new(-3.27f, 3.26f), new(-2.39f, 4.02f),
+            new(-.7f, 3.99f), new(.2f, 4.57f), new(1.53f, 4.5f),
+            new(2.1f, 4.08f), new(2.37f, 3.1f), new(3.28f, 2.78f),
+            new(3.78f, 2.05f), new(3.47f, 1.25f), new(2.56f, .61f),
+            new(.05f, .64f), new(-1.4f, .48f), new(-2.85f, .73f), new(-3.6f, 1.3f)
+        };
+        Tree(x - 4.9f, y + 2.6f, Species.Cerezo);
+        Bush(x - 4.25f, y + .55f);
+        Bush(x + 3.7f, y + 3.55f, true);
+        Bush(x + 4f, y + .1f);
+    }
+
+    private enum Species { Roble, Cerezo, Melocotonero, Pino }
+    private readonly Sprite[] trees = new Sprite[4];
+
+    private void Tree(float x, float y, Species kind = Species.Roble)
+    {
+        int index = (int)kind;
+        if (!trees[index])
+        {
+            string label = $"Arboleda_{kind}";
+#if UNITY_EDITOR
+            if (catalog.TryGetValue(label, out var saved)) trees[index] = saved as Sprite;
+#endif
+            if (!trees[index])
+            {
+                var sheet = Resources.Load<Texture2D>("Arboleda");
+                float side = sheet.width / 2f;
+                var rect = new Rect(index % 2 * side, (1 - index / 2) * side, side, side);
+                // Each row has different transparent padding below the roots.
+                var pivot = new Vector2(.5f, index < 2 ? .058f : .025f);
+                var sprite = Sprite.Create(sheet, rect, pivot, side / 3.45f, 0,
+                    SpriteMeshType.FullRect, Vector4.zero, false);
+                sprite.name = label;
+                trees[index] = sprite;
+                owned.Add(sprite);
+            }
+        }
+        Solid(kind.ToString(), trees[index], x, y, kind == Species.Pino ? .68f : .8f, .42f, .04f);
+    }
+
+    private void Bush(float x, float y, bool flowers = false)
+    {
+        if (flowers) Solid("Flores", Slice(868, 672, 146, 134), x, y, 1.82f, .85f, .12f);
+        else Solid("Arbusto", Slice(744, 672, 124, 96), x, y, 1.52f, .72f, .1f);
+    }
+
+    private void Pot(float x, float y) =>
+        Solid("Maceta", Slice(192, 384, 64, 64), x, y, .42f, .28f, .13f);
+
+    private void Hay(float x, float y)
+    {
+        Solid("Paca", Slice(256, 384, 64, 64), x, y, .81f, .52f, .16f);
+        Solid("Paca redonda", Slice(320, 384, 64, 64), x + 1, y, .76f, .47f, .15f);
+    }
+
+    private void Solid(string label, Sprite sprite, float x, float y, float w, float h, float bottom) =>
+        Footprint(Prop(label, sprite, x, y), w, h, bottom);
+
+    private static void Footprint(Transform prop, float width, float height, float bottom)
+    {
+        var box = prop.gameObject.AddComponent<BoxCollider2D>();
+        box.size = new Vector2(width, height);
+        box.offset = Vector2.up * (bottom + height * .5f);
+        box.edgeRadius = .04f;
+        prop.GetComponent<SpriteRenderer>().sortingOrder = Depth(prop.localPosition.y + box.offset.y);
+    }
+
+    private void Fence(float start, float end, float y)
     {
         var post = Slice(864, 384, 16, 58);
         var rails = Slice(888, 384, 48, 58);
-        for (int x = start; x <= end; x++)
+        for (float x = start; x <= end; x++)
         {
             Prop("Poste", post, x, y);
             if (x < end) Prop("Travesaños", rails, x + .5f, y);
@@ -333,7 +482,7 @@ public sealed class CountrysideMap : MonoBehaviour
         Block("Valla", (start + end) * .5f, y + .16f, end - start + .25f, .32f);
     }
 
-    private static int Depth(float feetY) => 1000 - Mathf.RoundToInt(feetY * 32);
+    private static int Depth(float feetY) => 2000 - Mathf.RoundToInt(feetY * 32);
 
     private Transform Prop(string label, Sprite image, float x, float y)
     {
@@ -365,6 +514,10 @@ public sealed class CountrysideMap : MonoBehaviour
     private Tile Terrain(int index)
     {
         if (tiles.TryGetValue(index, out var tile)) return tile;
+#if UNITY_EDITOR
+        if (catalog.TryGetValue($"Terreno_{index}", out var saved) && saved is Tile baked)
+            return tiles[index] = baked;
+#endif
         tile = ScriptableObject.CreateInstance<Tile>();
         tile.name = $"Terreno_{index}";
         tile.sprite = index >= 72
@@ -380,10 +533,15 @@ public sealed class CountrysideMap : MonoBehaviour
     {
         var key = new RectInt(x, y, width, height);
         if (sprites.TryGetValue(key, out var image)) return image;
+        string label = $"Campina_{x}_{y}_{width}_{height}_{centered}";
+#if UNITY_EDITOR
+        if (catalog.TryGetValue(label, out var saved) && saved is Sprite baked)
+            return sprites[key] = baked;
+#endif
         var rect = new Rect(x, atlas.height - y - height, width, height);
         image = Sprite.Create(atlas, rect, new Vector2(.5f, centered ? .5f : 0f),
             TileSize, 0, SpriteMeshType.FullRect, Vector4.zero, false);
-        image.name = $"Campina_{x}_{y}_{width}_{height}_{centered}";
+        image.name = label;
         sprites.Add(key, image);
         owned.Add(image);
         return image;
@@ -399,9 +557,13 @@ public sealed class CountrysideMap : MonoBehaviour
     public int LayoutVersion => layoutVersion;
     public IReadOnlyList<Object> GeneratedAssets => owned;
 
-    public void BuildForEditor()
+    private readonly Dictionary<string, Object> catalog = new();
+
+    public void BuildForEditor(IEnumerable<Object> existing)
     {
-        layoutVersion = 2;
+        layoutVersion = CurrentLayout;
+        foreach (var asset in existing)
+            if (asset) catalog[asset.name] = asset;
         atlas = Resources.Load<Texture2D>("Campina");
         if (atlas == null || atlas.width != 1024 || atlas.height != 1024)
             throw new System.InvalidOperationException("No se encontró Campina.png de 1024 × 1024.");

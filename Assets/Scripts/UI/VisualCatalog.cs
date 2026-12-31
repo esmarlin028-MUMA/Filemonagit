@@ -17,6 +17,18 @@ public sealed class VisualCatalog : ScriptableObject
     }
 
     [SerializeField] private CropVariant[] variants = Array.Empty<CropVariant>();
+    // Same order as the harvested items in PlayerInventory.
+    [SerializeField] private Sprite[] produce = Array.Empty<Sprite>();
+    [SerializeField] private Sprite[] seeds = Array.Empty<Sprite>();
+    [SerializeField] private Sprite[] sprouts = Array.Empty<Sprite>();
+
+    public Sprite ProduceIcon(int index) => index >= 0 && index < produce.Length ? produce[index] : null;
+
+    public Sprite GrowthIcon(int index, bool sprout)
+    {
+        var icons = sprout ? sprouts : seeds;
+        return index >= 0 && index < icons.Length ? icons[index] : null;
+    }
 
     public Sprite CropSprite(CropData crop, Stage stage, CropQuality quality, bool watered = false)
     {

@@ -17,7 +17,7 @@ public sealed class CharacterMenu : MonoBehaviour
     private static CharacterMenu active;
     private static int closedAt = -1;
     // A confirmation that closes the menu must never also act on the world.
-    public static bool BlocksGameplay => active || Time.frameCount == closedAt;
+    public static bool BlocksGameplay => active || Time.frameCount == closedAt || InteractionMenu.BlocksGameplay;
     public static bool InteractPressed => !BlocksGameplay &&
         InputSystem.actions["Player/Interact"].WasPressedThisFrame();
 
@@ -61,7 +61,8 @@ public sealed class CharacterMenu : MonoBehaviour
 
     private void Update()
     {
-        var mouse = Mouse.current;
+        if (InteractionMenu.BlocksGameplay) return;
+        var pointer = Pointer.current;
         var keys = Keyboard.current;
         if (toggle.WasPressedThisFrame())
         {
@@ -69,9 +70,9 @@ public sealed class CharacterMenu : MonoBehaviour
             else if (!active) Open();
             return;
         }
-        if (mouse != null && mouse.leftButton.wasPressedThisFrame)
+        if (pointer?.press.wasPressedThisFrame == true)
         {
-            ui.Click(mouse.position.ReadValue());
+            ui.Click(pointer.position.ReadValue());
             return;
         }
         if (active != this) return;
@@ -86,6 +87,17 @@ public sealed class CharacterMenu : MonoBehaviour
             bool down = keys.downArrowKey.wasPressedThisFrame || keys.sKey.wasPressedThisFrame;
             bool left = keys.leftArrowKey.wasPressedThisFrame || keys.aKey.wasPressedThisFrame;
             bool right = keys.rightArrowKey.wasPressedThisFrame || keys.dKey.wasPressedThisFrame;
+            if (inside && page == Page.Items)
+            {
+                int split = bag.Kitchen.IngredientCount;
+                if (right && row < split || left && row >= split)
+                {
+                    row = right ? Mathf.Min(row + split, Rows - 1) : row - split;
+                    message = null;
+                    Draw();
+                    return;
+                }
+            }
             if (inside && Rows == 0 && (up || down || left || right))
             {
                 row = 1 - row;
@@ -112,6 +124,16 @@ public sealed class CharacterMenu : MonoBehaviour
 
     private void LateUpdate()
     {
+        if (InteractionMenu.BlocksGameplay)
+        {
+            if (lastPrompt != null)
+            {
+                ui.Begin(false);
+                ui.End();
+                lastPrompt = null;
+            }
+            return;
+        }
         if (active || lastPrompt == bag.Prompt) return;
         lastPrompt = bag.Prompt;
         ui.Begin(false);
@@ -315,13 +337,23 @@ public sealed class CharacterMenu : MonoBehaviour
             ui.Label(empty, 332, 290, 630, 75, 24, Ink, MiddleCenter);
             return;
         }
+        int split = bag.Kitchen.IngredientCount;
+        if (!gear)
+        {
+            ui.Label("Cultivos", 339, 210, 292, 30, 19, Sage, MiddleLeft, true);
+            ui.Label("Platos preparados", 662, 210, 292, 30, 19, Sage, MiddleLeft, true);
+            ui.Box(646, 215, 2, 209, Rgb(0xEBCBB6));
+        }
         for (int i = 0; i < Rows; i++)
         {
             int index = i;
-            int y = 216 + i * (gear ? 106 : 42);
-            int h = gear ? 96 : 41;
-            if (i == row && inside) ui.Tint(328, y, 638, h, Blush);
-            else if (i % 2 == 0) ui.Tint(328, y, 638, h, Cream);
+            bool dish = !gear && i >= split;
+            int x = dish ? 652 : 328;
+            int line = dish ? i - split : i;
+            int y = gear ? 216 + i * 106 : 241 + line * 38;
+            int h = gear ? 96 : 37, w = gear ? 638 : 314;
+            if (i == row && inside) ui.Tint(x, y, w, h, Blush);
+            else if (line % 2 == 0) ui.Tint(x, y, w, h, Cream);
             if (gear)
             {
                 ui.Icon(i == 0 ? Kind.Gloves : Kind.Basket, 344, y + 23, 48);
@@ -331,11 +363,11 @@ public sealed class CharacterMenu : MonoBehaviour
             }
             else
             {
-                ui.Box(346, y + 2, 39, 37, Color.white, bag.ItemIcon(i));
-                ui.Label(bag.ItemName(i), 400, y, 280, h, 21, Ink, MiddleLeft, i == row && inside);
-                ui.Label($"×  {bag.Quantity(i)}", 716, y, 220, h, 21, Sage, MiddleRight, true);
+                ui.Box(x + 5, y + 1, 36, 35, Color.white, bag.ItemIcon(i));
+                ui.Label(bag.ItemName(i), x + 45, y, 191, h, 19, Ink, MiddleLeft, i == row && inside);
+                ui.Label($"× {bag.Quantity(i)}", x + 237, y, 69, h, 18, Sage, MiddleRight, true);
             }
-            ui.Button(328, y, 638, h, () =>
+            ui.Button(x, y, w, h, () =>
             {
                 if (inside && row == index) { Accept(); return; }
                 inside = true;
@@ -345,7 +377,7 @@ public sealed class CharacterMenu : MonoBehaviour
             });
         }
         string hint = gear ? "Elige el equipo que quieres llevar." :
-            inside ? bag.ItemDescription(row) : "Cosecha con Enter en la huerta para llenar tu mochila.";
+            inside ? bag.ItemDescription(row) : "Elige un cultivo o un plato para comerlo.";
         ui.Tint(328, 439, 638, 60, Mint);
         ui.Label(message ?? hint, 341, 439, 612, 60, 20, Sage, MiddleCenter, true);
     }

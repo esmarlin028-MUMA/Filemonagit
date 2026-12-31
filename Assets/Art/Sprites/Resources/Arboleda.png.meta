@@ -1,0 +1,1079 @@
+fileFormatVersion: 2
+guid: ae7bebc5d57eb6244bd4068de1111ac1
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 1075865508244800542
+    second: Arboleda_0
+  - first:
+      213: 2661225216238417787
+    second: Arboleda_1
+  - first:
+      213: -5300926011915186247
+    second: Arboleda_2
+  - first:
+      213: -1924306797396512355
+    second: Arboleda_3
+  - first:
+      213: -4837947150028580452
+    second: Arboleda_4
+  - first:
+      213: -5456371922345442285
+    second: Arboleda_5
+  - first:
+      213: 2263282136337790016
+    second: Arboleda_6
+  - first:
+      213: -5607284743857529907
+    second: Arboleda_7
+  - first:
+      213: 7979086688896751739
+    second: Arboleda_8
+  - first:
+      213: -751875048739923369
+    second: Arboleda_9
+  - first:
+      213: 6947556255972928042
+    second: Arboleda_10
+  - first:
+      213: 9152383016379155186
+    second: Arboleda_11
+  - first:
+      213: -5383228932653108523
+    second: Arboleda_12
+  - first:
+      213: -8577102226284297323
+    second: Arboleda_13
+  - first:
+      213: 64337962992076251
+    second: Arboleda_14
+  - first:
+      213: 2231242372754976561
+    second: Arboleda_15
+  - first:
+      213: 8832797158606145923
+    second: Arboleda_16
+  - first:
+      213: 3684505545622386402
+    second: Arboleda_17
+  - first:
+      213: 5930596075274639298
+    second: Arboleda_18
+  - first:
+      213: -3192166326212238655
+    second: Arboleda_19
+  - first:
+      213: 6254397637944389411
+    second: Arboleda_20
+  - first:
+      213: 3366679698839356884
+    second: Arboleda_21
+  - first:
+      213: -1380851746396360368
+    second: Arboleda_22
+  - first:
+      213: -7805655851038918165
+    second: Arboleda_23
+  - first:
+      213: 3552764145811789611
+    second: Arboleda_24
+  - first:
+      213: 7959710217664103052
+    second: Arboleda_25
+  - first:
+      213: 3086660603687828475
+    second: Arboleda_26
+  - first:
+      213: 7020209993256997492
+    second: Arboleda_27
+  - first:
+      213: 6472621976753659692
+    second: Arboleda_28
+  - first:
+      213: 323387241828092830
+    second: Arboleda_29
+  - first:
+      213: -1591702631271731355
+    second: Arboleda_30
+  - first:
+      213: -4840367734350441388
+    second: Arboleda_31
+  - first:
+      213: -5542087377372412902
+    second: Arboleda_32
+  - first:
+      213: -8053830640200417245
+    second: Arboleda_33
+  - first:
+      213: -1043266276703560695
+    second: Arboleda_34
+  - first:
+      213: -1018357437188636404
+    second: Arboleda_35
+  - first:
+      213: 6148027654328057544
+    second: Arboleda_36
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Arboleda_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 566
+        width: 612
+        height: 670
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e14c605cafd3eee00800000000000000
+      internalID: 1075865508244800542
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Arboleda_1
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1120
+        width: 5
+        height: 38
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b77f3310c329ee420800000000000000
+      internalID: 2661225216238417787
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Arboleda_2
+      rect:
+        serializedVersion: 2
+        x: 611
+        y: 586
+        width: 636
+        height: 647
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9bfca2fa0e35f66b0800000000000000
+      internalID: -5300926011915186247
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Arboleda_3
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1088
+        width: 6
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d91bf46c92d7b45e0800000000000000
+      internalID: -1924306797396512355
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Arboleda_4
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 644
+        width: 26
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c99de6813b82cdcb0800000000000000
+      internalID: -4837947150028580452
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Arboleda_5
+      rect:
+        serializedVersion: 2
+        x: 577
+        y: 618
+        width: 25
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3144f2e45a21744b0800000000000000
+      internalID: -5456371922345442285
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Arboleda_6
+      rect:
+        serializedVersion: 2
+        x: 448
+        y: 592
+        width: 25
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 044b6e29c1bc86f10800000000000000
+      internalID: 2263282136337790016
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Arboleda_7
+      rect:
+        serializedVersion: 2
+        x: 504
+        y: 608
+        width: 40
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dcb97efeb3cee22b0800000000000000
+      internalID: -5607284743857529907
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Arboleda_8
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 602
+        width: 8
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b781dbb81196bbe60800000000000000
+      internalID: 7979086688896751739
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Arboleda_9
+      rect:
+        serializedVersion: 2
+        x: 535
+        y: 587
+        width: 31
+        height: 50
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 75a906470adc095f0800000000000000
+      internalID: -751875048739923369
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Arboleda_10
+      rect:
+        serializedVersion: 2
+        x: 605
+        y: 11
+        width: 636
+        height: 597
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a2a2f46ea9daa6060800000000000000
+      internalID: 6947556255972928042
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Arboleda_11
+      rect:
+        serializedVersion: 2
+        x: 639
+        y: 562
+        width: 39
+        height: 50
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2f2099bacdbc30f70800000000000000
+      internalID: 9152383016379155186
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Arboleda_12
+      rect:
+        serializedVersion: 2
+        x: 689
+        y: 594
+        width: 9
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5d23b9caecdea45b0800000000000000
+      internalID: -5383228932653108523
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Arboleda_13
+      rect:
+        serializedVersion: 2
+        x: 474
+        y: 580
+        width: 11
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 593cc18f7f208f880800000000000000
+      internalID: -8577102226284297323
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Arboleda_14
+      rect:
+        serializedVersion: 2
+        x: 495
+        y: 580
+        width: 27
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bd507b5590394e000800000000000000
+      internalID: 64337962992076251
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Arboleda_15
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 608
+        height: 568
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 13f2cdbcd17f6fe10800000000000000
+      internalID: 2231242372754976561
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Arboleda_16
+      rect:
+        serializedVersion: 2
+        x: 480
+        y: 557
+        width: 23
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3898cc3b736649a70800000000000000
+      internalID: 8832797158606145923
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Arboleda_17
+      rect:
+        serializedVersion: 2
+        x: 514
+        y: 509
+        width: 40
+        height: 60
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2e677cbb54ef12330800000000000000
+      internalID: 3684505545622386402
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Arboleda_18
+      rect:
+        serializedVersion: 2
+        x: 561
+        y: 564
+        width: 13
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2c7121575b5bd4250800000000000000
+      internalID: 5930596075274639298
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Arboleda_19
+      rect:
+        serializedVersion: 2
+        x: 559
+        y: 488
+        width: 55
+        height: 68
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1c2e72e93a523b3d0800000000000000
+      internalID: -3192166326212238655
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Arboleda_20
+      rect:
+        serializedVersion: 2
+        x: 617
+        y: 535
+        width: 11
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 32fa7b5b3851cc650800000000000000
+      internalID: 6254397637944389411
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Arboleda_21
+      rect:
+        serializedVersion: 2
+        x: 639
+        y: 535
+        width: 21
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4d5c6d14959d8be20800000000000000
+      internalID: 3366679698839356884
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Arboleda_22
+      rect:
+        serializedVersion: 2
+        x: 595
+        y: 487
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 051319817aa36dce0800000000000000
+      internalID: -1380851746396360368
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Arboleda_23
+      rect:
+        serializedVersion: 2
+        x: 599
+        y: 405
+        width: 39
+        height: 86
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: be930ef0c5dbca390800000000000000
+      internalID: -7805655851038918165
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Arboleda_24
+      rect:
+        serializedVersion: 2
+        x: 641
+        y: 441
+        width: 11
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b271bd1da24fd4130800000000000000
+      internalID: 3552764145811789611
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Arboleda_25
+      rect:
+        serializedVersion: 2
+        x: 1201
+        y: 326
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c828ae64542967e60800000000000000
+      internalID: 7959710217664103052
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Arboleda_26
+      rect:
+        serializedVersion: 2
+        x: 619
+        y: 93
+        width: 21
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bfb7109177506da20800000000000000
+      internalID: 3086660603687828475
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Arboleda_27
+      rect:
+        serializedVersion: 2
+        x: 1214
+        y: 91
+        width: 7
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4721bb05bcbcc6160800000000000000
+      internalID: 7020209993256997492
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Arboleda_28
+      rect:
+        serializedVersion: 2
+        x: 1220
+        y: 92
+        width: 6
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c2fd9c9f46f53d950800000000000000
+      internalID: 6472621976753659692
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Arboleda_29
+      rect:
+        serializedVersion: 2
+        x: 635
+        y: 77
+        width: 17
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e9b8e0aabf6ec7400800000000000000
+      internalID: 323387241828092830
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Arboleda_30
+      rect:
+        serializedVersion: 2
+        x: 639
+        y: 52
+        width: 23
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 56f6efad3e229e9e0800000000000000
+      internalID: -1591702631271731355
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Arboleda_31
+      rect:
+        serializedVersion: 2
+        x: 671
+        y: 55
+        width: 35
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 45497c3e03f83dcb0800000000000000
+      internalID: -4840367734350441388
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Arboleda_32
+      rect:
+        serializedVersion: 2
+        x: 16
+        y: 0
+        width: 29
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a148a8db4ec8613b0800000000000000
+      internalID: -5542087377372412902
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Arboleda_33
+      rect:
+        serializedVersion: 2
+        x: 601
+        y: 31
+        width: 9
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 32082b924bb0b3090800000000000000
+      internalID: -8053830640200417245
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Arboleda_34
+      rect:
+        serializedVersion: 2
+        x: 609
+        y: 31
+        width: 9
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 90c90fa49d29581f0800000000000000
+      internalID: -1043266276703560695
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Arboleda_35
+      rect:
+        serializedVersion: 2
+        x: 633
+        y: 17
+        width: 9
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c018efd6e411ed1f0800000000000000
+      internalID: -1018357437188636404
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Arboleda_36
+      rect:
+        serializedVersion: 2
+        x: 622
+        y: 0
+        width: 32
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8ce7085f39e225550800000000000000
+      internalID: 6148027654328057544
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Arboleda_0: 1075865508244800542
+      Arboleda_1: 2661225216238417787
+      Arboleda_10: 6947556255972928042
+      Arboleda_11: 9152383016379155186
+      Arboleda_12: -5383228932653108523
+      Arboleda_13: -8577102226284297323
+      Arboleda_14: 64337962992076251
+      Arboleda_15: 2231242372754976561
+      Arboleda_16: 8832797158606145923
+      Arboleda_17: 3684505545622386402
+      Arboleda_18: 5930596075274639298
+      Arboleda_19: -3192166326212238655
+      Arboleda_2: -5300926011915186247
+      Arboleda_20: 6254397637944389411
+      Arboleda_21: 3366679698839356884
+      Arboleda_22: -1380851746396360368
+      Arboleda_23: -7805655851038918165
+      Arboleda_24: 3552764145811789611
+      Arboleda_25: 7959710217664103052
+      Arboleda_26: 3086660603687828475
+      Arboleda_27: 7020209993256997492
+      Arboleda_28: 6472621976753659692
+      Arboleda_29: 323387241828092830
+      Arboleda_3: -1924306797396512355
+      Arboleda_30: -1591702631271731355
+      Arboleda_31: -4840367734350441388
+      Arboleda_32: -5542087377372412902
+      Arboleda_33: -8053830640200417245
+      Arboleda_34: -1043266276703560695
+      Arboleda_35: -1018357437188636404
+      Arboleda_36: 6148027654328057544
+      Arboleda_4: -4837947150028580452
+      Arboleda_5: -5456371922345442285
+      Arboleda_6: 2263282136337790016
+      Arboleda_7: -5607284743857529907
+      Arboleda_8: 7979086688896751739
+      Arboleda_9: -751875048739923369
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
