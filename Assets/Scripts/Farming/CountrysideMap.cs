@@ -8,8 +8,8 @@ using UnityEngine.Tilemaps;
 public sealed class CountrysideMap : MonoBehaviour
 {
     public const int CurrentLayout = 4;
-    private const int Width = 72;
-    private const int Height = 44;
+    internal const int Width = 72;
+    internal const int Height = 44;
     private const int TileSize = 64;
     private const float FootOffset = .80f;
     private static readonly Vector2 Spawn = new(8, 12.45f);
@@ -25,6 +25,9 @@ public sealed class CountrysideMap : MonoBehaviour
     private SpriteRenderer playerView;
     private HouseRoom house;
     public bool InsideHouse => house != null && house.Inside;
+    internal Berta Cow { get; private set; }
+    internal GardenGround Garden { get; private set; }
+    internal GardenFences Fences { get; private set; }
     private bool overview;
     private Vector2 cameraVelocity;
     private float zoomVelocity;
@@ -82,7 +85,15 @@ public sealed class CountrysideMap : MonoBehaviour
 
         map.view = Camera.main;
         map.view.orthographic = true;
+        // El mapa horneado y el generado comparten los mismos elementos interactivos.
+        if (!map.atlas) map.atlas = Resources.Load<Texture2D>("Campina");
+        var art = new Dictionary<string, Sprite>();
+        foreach (var sprite in Resources.LoadAll<Sprite>("Huerta")) art.Add(sprite.name, sprite);
+        map.AlignHedges(art);
+        map.Fences = new GardenFences(map.transform, art, map.Slice(888, 384, 48, 58));
+        map.Garden = new GardenGround(map.transform, map.Terrain(32), art["CursorPala"], map.Fences);
         map.PlacePlayer();
+        map.Cow = Berta.Spawn(map.transform, new Vector2(11.6f, 10.4f), map.player.GetComponent<BoxCollider2D>());
         map.house = new HouseRoom(map.transform, map.view, map.owned);
         map.UpdateCamera(true);
 
@@ -91,6 +102,32 @@ public sealed class CountrysideMap : MonoBehaviour
             foreach (var item in scene.GetRootGameObjects())
                 if ((item.name == "Cocina" || item.name == "Arbustos") && item.TryGetComponent(out SpriteRenderer old))
                     old.enabled = false;
+    }
+
+    internal bool TryVault(Vector2 feet, Vector2Int facing, out Collider2D rail, out Vector2 landing) =>
+        Fences.TryVault(feet, facing, out rail, out landing);
+
+    private void AlignHedges(Dictionary<string, Sprite> art)
+    {
+        foreach (Transform child in transform)
+        {
+            bool roses = child.name == "Flores";
+            if (!roses && child.name != "Arbusto") continue;
+            var p = child.localPosition;
+            // Separar el follaje de los muros de la casa y ajustar a píxeles completos.
+            if (roses && Mathf.Abs(p.y - 13.8f) < .01f)
+                p.x = p.x < 8 ? 3.125f : 12.875f;
+            p.x = Mathf.Round(p.x * 32) / 32;
+            p.y = Mathf.Round(p.y * 32) / 32;
+            child.localPosition = p;
+            var view = child.GetComponent<SpriteRenderer>();
+            view.sprite = art[roses ? "Rosal" : "Mata"];
+            var footprint = child.GetComponent<BoxCollider2D>();
+            footprint.size = new Vector2(1.48f, .38f);
+            footprint.offset = new Vector2(0, .25f);
+            footprint.edgeRadius = .08f;
+            view.sortingOrder = Depth(p.y + footprint.offset.y);
+        }
     }
 
     private void PlacePlayer()
@@ -486,7 +523,7 @@ public sealed class CountrysideMap : MonoBehaviour
         Block("Valla", (start + end) * .5f, y + .16f, end - start + .25f, .32f);
     }
 
-    private static int Depth(float feetY) => 2000 - Mathf.RoundToInt(feetY * 32);
+    internal static int Depth(float feetY) => 2000 - Mathf.RoundToInt(feetY * 32);
 
     private Transform Prop(string label, Sprite image, float x, float y)
     {

@@ -7,7 +7,7 @@ internal sealed class MenuIcons : System.IDisposable
     internal enum Kind
     {
         Heart, Bag, Hat, Calendar, Save, Load, Exit, Coin, Gloves, Basket,
-        Flower, Leaves, Bolt, Moon, Drop, Flame
+        Flower, Leaves, Bolt, Moon, Drop, Flame, Shovel
     }
 
     private const int Size = 16;
@@ -211,6 +211,23 @@ internal sealed class MenuIcons : System.IDisposable
             ".#aayyyyyyatb#.." +
             "..##aaaaattb#..." +
             "....########...." +
+            "................",
+        Kind.Shovel =>
+            "..........###..." +
+            ".........#ppp#.." +
+            "........#pr##p#." +
+            "........#p#..#r#" +
+            ".........#p##r#." +
+            "........#at#r#.." +
+            ".......#at###..." +
+            "....###at#......" +
+            "...#ws#t#......." +
+            "..#wwsn##......." +
+            ".#wwssnn#......." +
+            ".#wssnn#........" +
+            ".#ssnn#........." +
+            ".#snn#.........." +
+            ".####..........." +
             "................",
         Kind.Gloves =>
             "................" +

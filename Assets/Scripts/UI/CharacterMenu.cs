@@ -61,7 +61,7 @@ public sealed class CharacterMenu : MonoBehaviour
 
     private void Update()
     {
-        if (InteractionMenu.BlocksGameplay) return;
+        if (InteractionMenu.BlocksGameplay || player.IsVaulting) return;
         var pointer = Pointer.current;
         var keys = Keyboard.current;
         if (toggle.WasPressedThisFrame())
@@ -124,7 +124,7 @@ public sealed class CharacterMenu : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (InteractionMenu.BlocksGameplay)
+        if (InteractionMenu.BlocksGameplay || player.IsVaulting)
         {
             if (lastPrompt != null)
             {
@@ -264,7 +264,7 @@ public sealed class CharacterMenu : MonoBehaviour
         }
         string command = !inside ? "Elegir" : page switch
         {
-            Page.Items => "Comer",
+            Page.Items => row == bag.MilkIndex ? "Beber" : "Comer",
             Page.Gear => bag.IsEquipped(row) ? "Quitar" : "Equipar",
             _ => "Confirmar"
         };
@@ -341,25 +341,25 @@ public sealed class CharacterMenu : MonoBehaviour
         if (!gear)
         {
             ui.Label("Cultivos", 339, 210, 292, 30, 19, Sage, MiddleLeft, true);
-            ui.Label("Platos preparados", 662, 210, 292, 30, 19, Sage, MiddleLeft, true);
+            ui.Label("Platos y leche", 662, 210, 292, 30, 19, Sage, MiddleLeft, true);
             ui.Box(646, 215, 2, 209, Rgb(0xEBCBB6));
         }
         for (int i = 0; i < Rows; i++)
         {
             int index = i;
-            bool dish = !gear && i >= split;
-            int x = dish ? 652 : 328;
-            int line = dish ? i - split : i;
-            int y = gear ? 216 + i * 106 : 241 + line * 38;
-            int h = gear ? 96 : 37, w = gear ? 638 : 314;
+            bool right = !gear && i >= split;
+            int x = right ? 652 : 328;
+            int line = right ? i - split : i;
+            int y = gear ? 212 + i * 74 : 241 + line * 38;
+            int h = gear ? 70 : 37, w = gear ? 638 : 314;
             if (i == row && inside) ui.Tint(x, y, w, h, Blush);
             else if (line % 2 == 0) ui.Tint(x, y, w, h, Cream);
             if (gear)
             {
-                ui.Icon(i == 0 ? Kind.Gloves : Kind.Basket, 344, y + 23, 48);
-                ui.Label(bag.EquipmentName(i), 412, y + 9, 340, 38, 23, Ink, MiddleLeft, true);
-                ui.Label(bag.IsEquipped(i) ? "Equipado" : "Sin equipar", 749, y + 9, 193, 38, 20, Sage, MiddleRight, true);
-                ui.Label(bag.EquipmentDescription(i), 412, y + 44, 532, 44, 19, Ink);
+                ui.Icon(i switch { 0 => Kind.Gloves, 1 => Kind.Basket, _ => Kind.Shovel }, 344, y + 11, 48);
+                ui.Label(bag.EquipmentName(i), 412, y + 2, 340, 33, 22, Ink, MiddleLeft, true);
+                ui.Label(bag.IsEquipped(i) ? "Equipado" : "Sin equipar", 749, y + 2, 193, 33, 19, Sage, MiddleRight, true);
+                ui.Label(bag.EquipmentDescription(i), 412, y + 34, 532, 31, 18, Ink);
             }
             else
             {
@@ -377,7 +377,7 @@ public sealed class CharacterMenu : MonoBehaviour
             });
         }
         string hint = gear ? "Elige el equipo que quieres llevar." :
-            inside ? bag.ItemDescription(row) : "Elige un cultivo o un plato para comerlo.";
+            inside ? bag.ItemDescription(row) : "Elige algo para comer o beber.";
         ui.Tint(328, 439, 638, 60, Mint);
         ui.Label(message ?? hint, 341, 439, 612, 60, 20, Sage, MiddleCenter, true);
     }

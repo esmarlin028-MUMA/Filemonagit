@@ -63,6 +63,17 @@ MonoBehaviour:
   - {fileID: 1585445711282129055, guid: ea8daf41cc417f844a4ec8a866883db9, type: 3}
   - {fileID: -1925551407780165074, guid: 6aa0c59740558794bbde185b92b9db12, type: 3}
   - {fileID: -6824533349422424790, guid: 06a10bf4361959243a6f0e2933064afb, type: 3}
+  milk: {fileID: 8175652883933882765, guid: ca62014b55a5bad40994bea4f439f590, type: 3}
+  berta:
+  - {fileID: 1876156701, guid: 4936d1749c0f14e48add6f7cb3f3bbbe, type: 3}
+  - {fileID: -914260189, guid: 4936d1749c0f14e48add6f7cb3f3bbbe, type: 3}
+  - {fileID: 43264323, guid: 4936d1749c0f14e48add6f7cb3f3bbbe, type: 3}
+  - {fileID: 337298465, guid: 4936d1749c0f14e48add6f7cb3f3bbbe, type: 3}
+  udders:
+  - {fileID: 258425129, guid: 4936d1749c0f14e48add6f7cb3f3bbbe, type: 3}
+  - {fileID: 391075994, guid: 4936d1749c0f14e48add6f7cb3f3bbbe, type: 3}
+  - {fileID: -131320978, guid: 4936d1749c0f14e48add6f7cb3f3bbbe, type: 3}
+  milkReady: {fileID: -737880212, guid: 4936d1749c0f14e48add6f7cb3f3bbbe, type: 3}
   chapters:
   - data: {fileID: 3466244573670783589}
     visual:

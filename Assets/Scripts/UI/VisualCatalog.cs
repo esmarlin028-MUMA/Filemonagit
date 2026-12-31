@@ -21,7 +21,15 @@ public sealed class VisualCatalog : ScriptableObject
     [SerializeField] private Sprite[] produce = Array.Empty<Sprite>();
     [SerializeField] private Sprite[] seeds = Array.Empty<Sprite>();
     [SerializeField] private Sprite[] sprouts = Array.Empty<Sprite>();
+    [SerializeField] private Sprite milk;
+    [SerializeField] private Sprite[] berta = Array.Empty<Sprite>(); // Reposo, parpadeo, paso izquierdo y derecho.
+    [SerializeField] private Sprite[] udders = Array.Empty<Sprite>();
+    [SerializeField] private Sprite milkReady;
 
+    public Sprite MilkIcon => milk;
+    public Sprite BertaFrame(int index) => berta[index];
+    public Sprite Udder(int index) => udders[index];
+    public Sprite MilkReady => milkReady;
     public Sprite ProduceIcon(int index) => index >= 0 && index < produce.Length ? produce[index] : null;
 
     public Sprite GrowthIcon(int index, bool sprout)

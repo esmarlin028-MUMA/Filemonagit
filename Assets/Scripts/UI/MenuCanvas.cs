@@ -75,10 +75,11 @@ internal sealed class MenuCanvas : IDisposable
         for (int i = labelCount; i < labels.Count; i++) labels[i].gameObject.SetActive(false);
     }
 
-    public void AlignTopLeft(int margin)
+    public void AlignTopCorner(int margin, int width, bool right = false)
     {
-        page.anchorMin = page.anchorMax = page.pivot = Vector2.up;
-        page.anchoredPosition = new Vector2(margin, -margin);
+        page.anchorMin = page.anchorMax = page.pivot = right ? Vector2.one : Vector2.up;
+        page.sizeDelta = new Vector2(width, page.sizeDelta.y);
+        page.anchoredPosition = new Vector2(right ? -margin : margin, -margin);
     }
 
     // Los elementos y sus zonas de clic se dibujan en coordenadas de la lista.

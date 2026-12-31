@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using static MenuCanvas;
@@ -8,10 +9,14 @@ using Kind = MenuIcons.Kind;
 public sealed class JeepShopView : InteractionMenu
 {
     private const int RowHeight = 56, RecipeHeight = 142, GroupHeight = 32;
-    private const int Top = 118, WindowHeight = 394, TrackX = 600;
+    private const int Top = 160, WindowHeight = 352, TrackX = 600;
     private static readonly Rect Window = new(20, Top, 570, WindowHeight);
     private static readonly Color Gold = Rgb(0xFFE3A9), Muted = Rgb(0xEDE6DC);
     private GameManager game;
+    private InputAction previous, next;
+    private readonly List<int> items = new();
+    private bool buying;
+    private string ActionName => buying ? "Comprar" : "Vender";
     private bool[] expanded;
     private int row, column, focusTop;
     private float offset, range, thumbHeight, dragOffset;
@@ -23,8 +28,19 @@ public sealed class JeepShopView : InteractionMenu
     {
         if (!TryOpen()) return;
         game = manager;
-        ui.AlignTopLeft(20);
+        ui.AlignTopCorner(20, 642);
+        previous = InputSystem.actions["Player/Previous"];
+        next = InputSystem.actions["Player/Next"];
         expanded = new bool[bag.ItemCount];
+        SetTab(false);
+    }
+
+    private void SetTab(bool buy)
+    {
+        buying = buy;
+        items.Clear();
+        for (int i = 0; i < bag.ItemCount; i++)
+            if (!buying || bag.BuyPrice(i) > 0) items.Add(i);
         row = column = 0;
         offset = 0;
         dragging = false;
@@ -50,6 +66,12 @@ public sealed class JeepShopView : InteractionMenu
             else ui.Click(screen);
             return;
         }
+        bool buy = next.WasPressedThisFrame();
+        if (buy || previous.WasPressedThisFrame())
+        {
+            if (buy != buying) SetTab(buy);
+            return;
+        }
         var keys = Keyboard.current;
         float wheel = Mouse.current?.scroll.ReadValue().y ?? 0;
         if (wheel != 0) Scroll(offset - Mathf.Sign(wheel) * RowHeight);
@@ -57,7 +79,7 @@ public sealed class JeepShopView : InteractionMenu
         if (keys?.pageUpKey.wasPressedThisFrame == true) Scroll(offset - WindowHeight + RowHeight);
         if (step != Vector2Int.zero)
         {
-            row = (row + step.y + bag.ItemCount) % bag.ItemCount;
+            row = (row + step.y + items.Count) % items.Count;
             column = Mathf.Clamp(column + step.x, 0, 2);
             feedback = null;
             Draw();
@@ -70,16 +92,25 @@ public sealed class JeepShopView : InteractionMenu
         }
     }
 
-    private void Choose(int item, int action)
+    private void Choose(int line, int action)
     {
-        row = item;
+        row = line;
         column = action;
-        if (column == 0)
+        int item = items[row];
+        if (column == 0 && item == bag.MilkIndex)
+            feedback = buying ? $"La leche cuesta {bag.BuyPrice(item)} monedas. También puedes ordeñar a Berta." :
+                bag.ItemDescription(item);
+        else if (column == 0)
         {
-            expanded[row] = !expanded[row];
+            expanded[item] = !expanded[item];
             feedback = null;
         }
-        else feedback = bag.Sell(item, column == 1 ? 1 : 10);
+        else
+        {
+            int amount = column == 1 ? 1 : 10;
+            feedback = bag.TradeError(item, amount, buying) != null ? null :
+                buying ? bag.Buy(item, amount) : bag.Sell(item, amount);
+        }
         Draw();
     }
 
@@ -87,9 +118,18 @@ public sealed class JeepShopView : InteractionMenu
     {
         offset = Mathf.Clamp(position, 0, range);
         ui.ScrollTo(offset);
-        float progress = range > 0 ? offset / range : 0;
+        if (range == 0) return;
+        float progress = offset / range;
         thumb.anchoredPosition = new Vector2(TrackX, -Top - progress * (WindowHeight - thumbHeight));
         grip.anchoredPosition = thumb.anchoredPosition + new Vector2(4, 2 - thumbHeight / 2);
+    }
+
+    private void Tab(int x, bool buy, string title)
+    {
+        bool selected = buy == buying;
+        ui.Tint(x, 74, 297, 40, selected ? Berry : Lilac);
+        ui.Label(title, x, 74, 297, 40, 20, selected ? Cream : Ink, MiddleCenter, true);
+        if (!selected) ui.Button(x, 74, 297, 40, () => SetTab(buy));
     }
 
     private void Draw()
@@ -104,25 +144,30 @@ public sealed class JeepShopView : InteractionMenu
         ui.Tint(495, 23, 126, 40, Lilac);
         ui.Label("Esc   Cerrar", 495, 23, 126, 40, 18, Ink, MiddleCenter, true);
         ui.Button(495, 23, 126, 40, Close);
-        ui.Tint(20, 74, 602, 40, Mint);
-        ui.Label("Alimento", 40, 74, 208, 40, 20, Sage, MiddleLeft, true);
-        ui.Label("Mochila", 265, 74, 92, 40, 18, Sage, MiddleCenter, true);
-        ui.Label("Vender 1", 366, 74, 106, 40, 18, Sage, MiddleCenter, true);
-        ui.Label("Vender 10", 479, 74, 106, 40, 18, Sage, MiddleCenter, true);
+        Tab(20, false, "1    Vender");
+        Tab(325, true, "2    Comprar");
+        ui.Tint(20, 120, 602, 36, Mint);
+        ui.Label(buying ? "Cultivos y leche" : "Alimento", 40, 120, 208, 36, 20, Sage, MiddleLeft, true);
+        ui.Label("Mochila", 265, 120, 92, 36, 18, Sage, MiddleCenter, true);
+        ui.Label($"{ActionName} 1", 366, 120, 106, 36, 18, Sage, MiddleCenter, true);
+        ui.Label($"{ActionName} 10", 479, 120, 106, 36, 18, Sage, MiddleCenter, true);
 
         ui.BeginList(Window);
         int y = 0, focusBottom = 0;
-        for (int i = 0; i < bag.ItemCount; i++)
+        for (int line = 0; line < items.Count; line++)
         {
-            if (i == 0 || i == Kitchen.IngredientCount)
+            int i = items[line];
+            if (!buying && (i == 0 || i == Kitchen.IngredientCount || i == bag.MilkIndex))
             {
-                ui.Icon(i == 0 ? Kind.Leaves : Kind.Flame, 7, y + 3, 26);
-                ui.Label(i == 0 ? "De la huerta" : "De la cocina", 40, y, 135, GroupHeight, 17, Berry, MiddleLeft, true);
+                var (icon, title) = i == 0 ? (Kind.Leaves, "De la huerta") :
+                    i == bag.MilkIndex ? (Kind.Drop, "De la granja") : (Kind.Flame, "De la cocina");
+                ui.Icon(icon, 7, y + 3, 26);
+                ui.Label(title, 40, y, 135, GroupHeight, 17, Berry, MiddleLeft, true);
                 ui.Box(160, y + 16, 403, 2, Rgb(0xEBCBB6));
                 y += GroupHeight;
             }
-            if (row == i) focusTop = y;
-            ItemRow(i, y);
+            if (row == line) focusTop = y;
+            ItemRow(line, y);
             y += RowHeight;
             if (expanded[i])
             {
@@ -135,52 +180,68 @@ public sealed class JeepShopView : InteractionMenu
                     y += RecipeHeight;
                 }
             }
-            if (row == i) focusBottom = y;
+            if (row == line) focusBottom = y;
         }
         ui.EndList(y);
         range = Mathf.Max(0, y - WindowHeight);
-        thumbHeight = Mathf.Clamp((float)WindowHeight * WindowHeight / y, 36, WindowHeight);
-        ui.Tint(TrackX, Top, 20, WindowHeight, Muted);
-        thumb = ui.Tint(TrackX, Top, 20, Mathf.RoundToInt(thumbHeight), Berry).rectTransform;
-        grip = ui.Box(TrackX, Top, 12, 4, Blush).rectTransform;
+        if (range > 0)
+        {
+            thumbHeight = Mathf.Clamp((float)WindowHeight * WindowHeight / y, 36, WindowHeight);
+            ui.Tint(TrackX, Top, 20, WindowHeight, Muted);
+            thumb = ui.Tint(TrackX, Top, 20, Mathf.RoundToInt(thumbHeight), Berry).rectTransform;
+            grip = ui.Box(TrackX, Top, 12, 4, Blush).rectTransform;
+        }
         if (focusTop < offset) offset = focusTop;
         else if (focusBottom > offset + WindowHeight) offset = Mathf.Min(focusTop, focusBottom - WindowHeight);
         Scroll(offset);
 
-        ui.Tint(20, 522, 602, 42, feedback == null ? Cream : Mint);
-        string hint = expanded[row] ? "Las recetas cuentan los ingredientes de la mochila y los gabinetes." :
-            "Toca el alimento para ver sus recetas o el precio para vender.";
-        ui.Label(feedback ?? hint,
-            27, 522, 588, 42, 18, feedback == null ? Ink : Sage, MiddleCenter, true);
-        string action = column == 0 ? (expanded[row] ? "Ocultar" : "Ver recetas") :
-            column == 1 ? "Vender 1" : "Vender 10";
-        ui.Label($"W / S   Fila       A / D   Columna       Enter   {action}",
+        int item = items[row];
+        string error = column == 0 ? null : bag.TradeError(item, column == 1 ? 1 : 10, buying);
+        string hint = item == bag.MilkIndex ? "También puedes ordeñar a Berta para conseguir leche." :
+            expanded[item] ? "Las recetas cuentan los ingredientes de la mochila y los gabinetes." :
+            $"Toca el alimento para ver sus recetas o el precio para {ActionName.ToLowerInvariant()}.";
+        bool blocked = error != null && feedback == null;
+        ui.Tint(20, 522, 602, 42, blocked ? Blush : feedback == null ? Cream : Mint);
+        ui.Label(feedback ?? error ?? hint,
+            27, 522, 588, 42, 18, blocked ? Berry : feedback == null ? Ink : Sage, MiddleCenter, true);
+        string action = column switch
+        {
+            1 => $"{ActionName} 1",
+            2 => $"{ActionName} 10",
+            _ when item == bag.MilkIndex => "Ver detalles",
+            _ => expanded[item] ? "Ocultar" : "Ver recetas"
+        };
+        ui.Label($"WASD / stick   Mover      1 / 2 o cruceta   Pestaña      Enter   {action}",
             22, 566, 598, 36, 17, Berry, MiddleCenter, true);
         ui.End();
     }
 
-    private void ItemRow(int item, int y)
+    private void ItemRow(int line, int y)
     {
-        bool selected = item == row;
+        int item = items[line];
+        bool selected = line == row;
         ui.Tint(0, y, 570, 52, selected && column == 0 ? Blush : Cream);
-        ui.Label(expanded[item] ? "−" : "+", 4, y, 27, 52, 24, Berry, MiddleCenter, true);
+        string marker = item == bag.MilkIndex ? "i" : expanded[item] ? "−" : "+";
+        ui.Label(marker, 4, y, 27, 52, 24, Berry, MiddleCenter, true);
         ui.Box(32, y + 3, 46, 46, Color.white, bag.ItemIcon(item));
         ui.Label(bag.ItemName(item), 82, y, 175, 52, 19, Ink, MiddleLeft, true);
         ui.Label($"× {bag.Quantity(item)}", 259, y, 74, 52, 19, Sage, MiddleCenter, true);
-        ui.Button(0, y, 341, 52, () => Choose(item, 0));
-        PriceButton(item, y, 1, 346, 1);
-        PriceButton(item, y, 10, 459, 2);
+        ui.Button(0, y, 341, 52, () => Choose(line, 0));
+        PriceButton(line, y, 1, 346, 1);
+        PriceButton(line, y, 10, 459, 2);
     }
 
-    private void PriceButton(int item, int y, int amount, int x, int action)
+    private void PriceButton(int line, int y, int amount, int x, int action)
     {
-        bool available = bag.Quantity(item) >= amount;
-        bool selected = item == row && action == column;
+        int item = items[line];
+        int price = buying ? bag.BuyPrice(item) : bag.Price(item);
+        bool available = bag.TradeError(item, amount, buying) == null;
+        bool selected = line == row && action == column;
         ui.Tint(x, y + 4, 106, 44, selected ? Blush : available ? Gold : Muted);
         ui.Icon(Kind.Coin, x + 10, y + 12, 28);
-        ui.Label((amount * bag.Price(item)).ToString(), x + 39, y + 4, 59, 44,
-            21, available ? Ink : Rgb(0x77676E), MiddleCenter, true);
-        ui.Button(x, y, 106, 52, () => Choose(item, action));
+        ui.Label((amount * price).ToString(), x + 39, y + 4, 59, 44,
+            21, available ? Ink : selected ? Berry : Rgb(0x77676E), MiddleCenter, true);
+        ui.Button(x, y, 106, 52, () => Choose(line, action));
     }
 
     private void Recipe(int recipe, int y)

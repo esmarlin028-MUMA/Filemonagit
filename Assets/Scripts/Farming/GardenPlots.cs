@@ -16,6 +16,7 @@ public sealed class GardenPlots
     {
         public Vector2Int cell;
         public int crop, remaining;
+        public bool dug, gateOpen;
     }
 
     [Serializable]
@@ -29,7 +30,7 @@ public sealed class GardenPlots
         public SpriteRenderer plant;
         public Vector3 origin, scale;
         public Vector2 center;
-        public int original, crop, remaining;
+        public int original, crop, remaining, version;
         public string prompt;
         public bool Sprouted => remaining <= GrowthMinutes(crop) / 2;
     }
@@ -37,18 +38,52 @@ public sealed class GardenPlots
     private readonly Dictionary<Vector2Int, Bed> beds = new();
     private readonly Sprite[] mature = new Sprite[Durations.Length];
     private VisualCatalog catalog;
+    private GardenGround ground;
+    private BoxCollider2D feet;
+    private readonly RaycastHit2D[] obstruction = new RaycastHit2D[1];
+    private int nextVersion;
     private int lastMinute = -1;
     public int Count => beds.Count;
+    internal int FixedCount { get; private set; }
+
+    internal void Bind(GardenGround terrain, BoxCollider2D playerFeet)
+    {
+        ground = terrain;
+        feet = playerFeet;
+    }
 
     internal void Register(Transform child, SpriteRenderer plant, int item)
     {
         mature[item] = plant.sprite;
         beds.Add(Vector2Int.FloorToInt(child.localPosition), new Bed
         {
-            plant = plant, original = item, crop = item,
+            plant = plant, original = item, crop = item, version = ++nextVersion,
             center = plant.bounds.center, origin = child.localPosition, scale = child.localScale
         });
+        FixedCount++;
     }
+
+    internal void Dig(Vector2Int cell, bool open = false)
+    {
+        var plant = ground.Till(cell, open);
+        beds.Add(cell, new Bed
+        {
+            plant = plant, original = Empty, crop = Empty,
+            center = (Vector2)cell + new Vector2(.5f, .5f),
+            origin = plant.transform.localPosition, scale = plant.transform.localScale
+        });
+    }
+
+    internal void CollectCrops(List<Vector2Int> results)
+    {
+        results.Clear();
+        foreach (var entry in beds)
+            if (entry.Value.crop != Empty) results.Add(entry.Key);
+    }
+
+    // Crecer no cambia la identidad. Cosechar y replantar sí.
+    internal int CropVersion(Vector2Int cell) =>
+        beds.TryGetValue(cell, out var bed) && bed.crop != Empty ? bed.version : -1;
 
     // Se cuentan solo los minutos del reloj jugable, incluso al pasar de mes.
     internal void Refresh(TimeManager clock)
@@ -82,6 +117,9 @@ public sealed class GardenPlots
             var bed = pair.Value;
             float distance = (bed.center - position).sqrMagnitude;
             if (distance >= nearest || !bed.plant) continue;
+            // La cesta amplía el alcance, pero no atraviesa una valla cerrada.
+            if (distance > .001f && feet.Raycast((bed.center - position).normalized,
+                default(ContactFilter2D), obstruction, Mathf.Sqrt(distance)) != 0) continue;
             nearest = distance;
             cell = pair.Key;
             item = bed.remaining > 0 ? Growing : bed.crop;
@@ -112,6 +150,7 @@ public sealed class GardenPlots
 
     private void Set(Bed bed, int item, int remaining)
     {
+        bed.version = ++nextVersion;
         bed.crop = item;
         bed.remaining = remaining;
         bed.prompt = null;
@@ -148,8 +187,13 @@ public sealed class GardenPlots
         foreach (var pair in beds)
         {
             var bed = pair.Value;
-            if (bed.crop == bed.original && bed.remaining == 0) continue;
-            changes.Add(new PlotData { cell = pair.Key, crop = bed.crop, remaining = bed.remaining });
+            bool dug = bed.original == Empty;
+            if (!dug && bed.crop == bed.original && bed.remaining == 0) continue;
+            changes.Add(new PlotData
+            {
+                cell = pair.Key, crop = bed.crop, remaining = bed.remaining,
+                dug = dug, gateOpen = dug && ground.GateOpen(pair.Key)
+            });
         }
         return new SaveData { changes = changes.ToArray() };
     }
@@ -159,21 +203,30 @@ public sealed class GardenPlots
     private static bool UsesOldCells(SaveData data, Vector2Int[] harvested) =>
         data?.changes == null || (data.changes.Length == 0 && harvested?.Length > 0);
 
-    internal bool CanRestore(SaveData data, Vector2Int[] harvested)
+    private bool FixedBed(Vector2Int cell) => beds.TryGetValue(cell, out var bed) && bed.original != Empty;
+
+    internal bool CanRestore(SaveData data, Vector2Int[] harvested, out int savedCount)
     {
+        savedCount = FixedCount;
         var seen = new HashSet<Vector2Int>();
         if (UsesOldCells(data, harvested))
         {
-            if (harvested == null || harvested.Length > Count) return false;
+            if (harvested == null || harvested.Length > FixedCount) return false;
             foreach (var cell in harvested)
-                if (!beds.ContainsKey(cell) || !seen.Add(cell)) return false;
+                if (!FixedBed(cell) || !seen.Add(cell)) return false;
             return true;
         }
-        if (harvested?.Length > 0 || data.changes.Length > Count) return false;
+        if (harvested?.Length > 0 || data.changes.Length > CountrysideMap.Width * CountrysideMap.Height) return false;
         foreach (var change in data.changes)
         {
             int crop = change.crop;
-            if (!beds.ContainsKey(change.cell) || !seen.Add(change.cell) ||
+            if (change.dug)
+            {
+                if (ground == null || !ground.IsGrass(change.cell)) return false;
+                savedCount++;
+            }
+            else if (!FixedBed(change.cell) || change.gateOpen) return false;
+            if (!seen.Add(change.cell) ||
                 crop < Empty || crop >= Durations.Length ||
                 change.remaining < 0 || (crop == Empty ? change.remaining != 0 :
                     !mature[crop] || change.remaining > GrowthMinutes(crop))) return false;
@@ -184,6 +237,11 @@ public sealed class GardenPlots
     internal void Restore(SaveData data, Vector2Int[] harvested)
     {
         lastMinute = -1;
+        ground?.ResetBeds();
+        var added = new List<Vector2Int>();
+        foreach (var pair in beds)
+            if (pair.Value.original == Empty) added.Add(pair.Key);
+        foreach (var cell in added) beds.Remove(cell);
         foreach (var bed in beds.Values) Set(bed, bed.original, 0);
         if (UsesOldCells(data, harvested))
         {
@@ -192,6 +250,9 @@ public sealed class GardenPlots
             return;
         }
         foreach (var change in data.changes)
+        {
+            if (change.dug) Dig(change.cell, change.gateOpen);
             Set(beds[change.cell], change.crop, change.remaining);
+        }
     }
 }

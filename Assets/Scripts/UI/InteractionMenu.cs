@@ -21,7 +21,7 @@ public abstract class InteractionMenu : MonoBehaviour
 
     protected bool TryOpen()
     {
-        if (CharacterMenu.BlocksGameplay) return false;
+        if (!isActiveAndEnabled || CharacterMenu.BlocksGameplay) return false;
         if (ui == null)
         {
             bag = GetComponent<PlayerInventory>();
@@ -47,8 +47,10 @@ public abstract class InteractionMenu : MonoBehaviour
         Time.timeScale = previousSpeed;
         ui.Begin(false);
         ui.End();
+        OnClosed();
     }
 
+    protected virtual void OnClosed() { }
     protected void OnDisable() => Close();
     protected void OnDestroy() => ui?.Dispose();
 
