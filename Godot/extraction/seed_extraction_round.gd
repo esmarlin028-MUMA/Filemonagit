@@ -2,6 +2,10 @@ class_name SeedExtractionRound
 extends RefCounted
 
 ## Una ronda independiente del árbol de escenas. Sólo el desenlace modifica la mochila.
+
+## Se emite si faltan los alicates equipados o la fruta durante la ronda.
+signal requirements_lost()
+
 enum State { IDLE, PLAYING, SUCCESS, FAILURE, CANCELLED }
 
 const GOAL := 10.0
@@ -29,6 +33,7 @@ func start(inventory: FarmInventory, anxiety: int, random_seed: int = -1) -> boo
 	if state != State.IDLE or not _ready_to_extract(inventory):
 		return false
 	_inventory = inventory
+	_inventory.changed.connect(_on_inventory_changed)
 	multiplier = 3 if anxiety >= 67 else (2 if anxiety >= 34 else 1)
 	if random_seed < 0:
 		_rng.randomize()
@@ -43,6 +48,8 @@ func in_band() -> bool:
 
 
 func advance(seconds: float, held: bool) -> void:
+	if not is_finite(seconds):
+		return
 	# Los pasos cortos evitan saltarse la banda al bajar los FPS. La ansiedad
 	# acelera sólo su trayectoria, nunca la pinza ni los dos cronómetros.
 	while seconds > 0.0 and state == State.PLAYING:
@@ -56,7 +63,7 @@ func advance(seconds: float, held: bool) -> void:
 
 
 func track_contact(seconds: float, inside: bool) -> void:
-	if state != State.PLAYING or seconds <= 0.0:
+	if state != State.PLAYING or seconds <= 0.0 or not is_finite(seconds):
 		return
 	if inside:
 		outside_seconds = 0.0
@@ -74,7 +81,18 @@ func track_contact(seconds: float, inside: bool) -> void:
 func abort() -> void:
 	if state == State.PLAYING:
 		state = State.CANCELLED
-		_inventory = null
+		_release_inventory()
+
+
+func _on_inventory_changed() -> void:
+	if state == State.PLAYING and not _ready_to_extract(_inventory):
+		abort()
+		requirements_lost.emit()
+
+
+func _release_inventory() -> void:
+	_inventory.changed.disconnect(_on_inventory_changed)
+	_inventory = null
 
 
 func _ready_to_extract(inventory: FarmInventory) -> bool:
@@ -86,13 +104,13 @@ func _resolve(won: bool) -> void:
 	var changes := {&"fruit": -1}
 	if won:
 		changes[&"seed"] = 2
-	# Cerrar la ronda antes de emitir la señal de inventario evita un segundo
-	# cobro si otro observador consulta o actualiza la partida en esa señal.
+	# El consumo de la última fruta no debe cancelar la ronda. Los observadores
+	# de changed ven el resultado definitivo y no pueden repetir el cobro.
 	var bag := _inventory
-	_inventory = null
-	state = State.CANCELLED
-	if _ready_to_extract(bag) and bag.apply(changes):
-		state = State.SUCCESS if won else State.FAILURE
+	_release_inventory()
+	state = State.SUCCESS if won else State.FAILURE
+	if not _ready_to_extract(bag) or not bag.apply(changes):
+		state = State.CANCELLED
 
 
 func _move_band(seconds: float) -> void:

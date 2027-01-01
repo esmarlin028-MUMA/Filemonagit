@@ -8,7 +8,11 @@ static func run() -> bool:
 		return false
 	if not _test_buildings():
 		return false
+	if not _test_inventory_observers():
+		return false
 	if not _test_rejected_rewards():
+		return false
+	if not _test_occupied_gate_refund():
 		return false
 	return true
 
@@ -71,6 +75,7 @@ static func _test_tree_cycle() -> bool:
 	assert(trees.chop(plot) and not trees.chop(plot))
 	assert(grid.is_plot(plot) and grid.is_walkable(plot) and bag.count(&"wood") == 200)
 	assert(not trees.plant(plot) and grid.is_walkable(plot))
+	assert(not trees.trees.has(plot))
 	assert(bag.apply({&"seed": 1}) and trees.plant(plot))
 	assert(trees.add_mature(wild) and not trees.add_mature(wild))
 	assert(not grid.can_build(wild) and not grid.can_till(wild))
@@ -92,6 +97,7 @@ static func _test_buildings() -> bool:
 	assert(not grid.is_walkable(fence) and not grid.can_till(fence))
 	assert(buildings.place(gate, &"gate") and bag.count(&"wood") == 0)
 	assert(not buildings.place(Vector2i.ZERO, &"fence") and grid.can_build(Vector2i.ZERO))
+	assert(buildings.kind_at(Vector2i.ZERO) == &"")
 	assert(not grid.is_walkable(gate) and not grid.set_player_cell(gate))
 	assert(buildings.toggle(gate) and buildings.is_open(gate))
 	assert(grid.is_walkable(gate) and not grid.can_build(gate) and not grid.can_till(gate))
@@ -102,6 +108,42 @@ static func _test_buildings() -> bool:
 	assert(buildings.demolish(gate) and bag.count(&"wood") == 22)
 	assert(buildings.kind_at(gate) == &"" and grid.can_till(gate))
 	assert(not buildings.demolish(gate) and bag.count(&"wood") == 22)
+	return true
+
+
+static func _test_inventory_observers() -> bool:
+	var grid := PlotGrid.new(Vector2i(3, 3))
+	var bag := FarmInventory.new({&"seed": 1, &"axe": 1})
+	var clock := FarmClock.new()
+	var trees := TreeSystem.new(grid, bag, clock)
+	var buildings := BuildingSystem.new(grid, bag)
+	var plot := Vector2i.ZERO
+	var fence := Vector2i.RIGHT
+	assert(grid.till(plot) and bag.equip(&"axe"))
+
+	# Capturar el estado durante la señal, antes de que regrese la operación.
+	var snapshots: Array[Array] = []
+	var watch_tree := func() -> void:
+		snapshots.append([bag.count(&"seed"), bag.count(&"wood"),
+			trees.trees.has(plot), grid.is_walkable(plot)])
+	bag.changed.connect(watch_tree)
+	assert(trees.plant(plot))
+	clock.advance(FarmClock.MINUTES_PER_DAY)
+	assert(trees.chop(plot))
+	assert(not trees.plant(plot))
+	bag.changed.disconnect(watch_tree)
+	assert(snapshots == [[0, 0, true, false], [0, 200, false, true]])
+
+	snapshots.clear()
+	var watch_fence := func() -> void:
+		snapshots.append([bag.count(&"wood"), buildings.kind_at(fence),
+			grid.is_walkable(fence), grid.can_build(fence)])
+	bag.changed.connect(watch_fence)
+	assert(buildings.place(fence, &"fence"))
+	assert(buildings.demolish(fence))
+	assert(not buildings.demolish(fence))
+	bag.changed.disconnect(watch_fence)
+	assert(snapshots == [[190, &"fence", false, false], [197, &"", true, true]])
 	return true
 
 
@@ -119,4 +161,27 @@ static func _test_rejected_rewards() -> bool:
 	assert(buildings.place(Vector2i.RIGHT, &"fence") and bag.apply({&"wood": 10}))
 	assert(not buildings.demolish(Vector2i.RIGHT))
 	assert(buildings.kind_at(Vector2i.RIGHT) == &"fence" and not grid.is_walkable(Vector2i.RIGHT))
+	return true
+
+
+static func _test_occupied_gate_refund() -> bool:
+	var grid := PlotGrid.new(Vector2i(3, 3))
+	var bag := FarmInventory.new({&"wood": FarmInventory.MAX_COUNT})
+	var buildings := BuildingSystem.new(grid, bag)
+	var gate := Vector2i.RIGHT
+	assert(buildings.place(gate, &"gate") and buildings.toggle(gate))
+	assert(grid.set_player_cell(gate) and bag.apply({&"wood": 20}))
+	var events: Array[bool] = []
+	bag.changed.connect(func() -> void: events.append(true))
+	buildings.changed.connect(func(_cell: Vector2i) -> void: events.append(true))
+	assert(bag.can_apply({&"wood": -15}) and not bag.can_apply({&"wood": 15}))
+	assert(not buildings.demolish(gate) and events.is_empty())
+	assert(bag.count(&"wood") == FarmInventory.MAX_COUNT and buildings.is_open(gate))
+	assert(grid.player_cell == gate and not buildings.toggle(gate))
+	# Al apartarse Filomena todavía debe quedar un portón en la casilla.
+	assert(grid.set_player_cell(Vector2i.ZERO) and not grid.can_build(gate))
+	assert(grid.set_player_cell(gate) and bag.apply({&"wood": -15}))
+	assert(buildings.demolish(gate) and not buildings.demolish(gate))
+	assert(events.size() == 3 and bag.count(&"wood") == FarmInventory.MAX_COUNT)
+	assert(grid.set_player_cell(Vector2i.ZERO) and grid.can_build(gate))
 	return true

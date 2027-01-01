@@ -4,6 +4,7 @@ extends SceneTree
 ## Con -- --capture, también guarda imágenes en la caché local de Godot.
 var farm
 var checks := 0
+var failed := false
 
 
 func _initialize() -> void:
@@ -13,6 +14,7 @@ func _initialize() -> void:
 func _check(condition: bool, description: String) -> void:
 	checks += 1
 	if not condition:
+		failed = true
 		push_error("FALLO  " + description)
 		quit(1)
 	else:
@@ -32,6 +34,14 @@ func _tap(code: Key) -> void:
 	await process_frame
 	_key(code, false)
 	await process_frame
+
+
+func _mouse(pressed: bool) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = pressed
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
 
 
 func _capture(label: String) -> void:
@@ -65,11 +75,20 @@ func _run() -> void:
 	_check(farm.field.soil.get_cell_source_id(plot) == 0, "Suelo visible en el TileMapLayer")
 	await _tap(KEY_ENTER)
 	_check(trees.trees.has(plot) and bag.count(&"seed") == 1, "Enter consume una semilla")
+	await _capture("seed")
+	clock.advance(180)
+	farm.hud.clear_message()
+	await process_frame
+	_check(farm.hud._hint.begins_with("Brote") and farm.hud._hint.contains("Fruta en"),
+		"El brote muestra el tiempo de espera")
+	await _capture("sprout")
 	await _tap(KEY_ENTER)
 	_check(bag.count(&"fruit") == 3, "La planta joven no da fruta")
 	await _tap(KEY_N)
 	await _tap(KEY_ENTER)
 	_check(bag.count(&"fruit") == 4, "Un día y cosecha")
+	_check(farm.hud._hint.begins_with("Manzano") and farm.hud._hint.contains("Fruta en"),
+		"La cosecha conserva el árbol y anuncia la próxima fruta")
 	await _tap(KEY_2)
 	await _tap(KEY_F)
 	_check(bag.count(&"wood") == 200 and not trees.trees.has(plot) and grid.is_plot(plot), "Tala de adulto")
@@ -135,11 +154,12 @@ func _run() -> void:
 	_check(not farm.extraction.is_active() and bag.count(&"fruit") == 2 and bag.count(&"seed") == 2, "Fallo y cierre")
 	await _tap(KEY_P)
 	attempt = farm.extraction._round
-	var held := false
 	while attempt.state == SeedExtractionRound.State.PLAYING:
-		if held != (attempt.indicator < attempt.band_center):
-			held = not held
-			_key(KEY_SPACE, held)
+		# Al cambiar el foco, el motor puede soltar una tecla simulada.
+		# Consultar la entrada real en cada fotograma mantiene el control.
+		var hold := attempt.indicator < attempt.band_center
+		if Input.is_action_pressed(&"extract_hold") != hold:
+			_key(KEY_SPACE, hold)
 		await process_frame
 	_key(KEY_SPACE, false)
 	_check(attempt.state == SeedExtractionRound.State.SUCCESS and attempt.inside_seconds == 10.0,
@@ -148,9 +168,43 @@ func _run() -> void:
 	await _tap(KEY_ENTER)
 	_check(not farm.extraction.is_active() and bag.count(&"fruit") == 1 and bag.count(&"seed") == 4, "Éxito y cierre")
 	await _tap(KEY_D)
+	_check(farm.field.moving(), "Movimiento recuperado tras cerrar")
+	await _tap(KEY_P)
+	_check(not farm.extraction.is_active(), "P espera a que termine el paso")
 	for i in 15:
 		await process_frame
-	_check(grid.player_cell == cell, "Movimiento recuperado tras cerrar")
+	_check(grid.player_cell == cell and farm.extraction.is_active(), "P se ejecuta al llegar")
+	attempt = farm.extraction._round
+	var cursor := attempt.indicator
+	_mouse(true)
+	for i in 4:
+		await process_frame
+	_mouse(false)
+	_check(attempt.indicator > cursor, "El botón izquierdo también controla la pinza")
+	cursor = attempt.indicator
+	for i in 4:
+		await process_frame
+	_check(attempt.indicator < cursor, "Soltar el botón invierte el movimiento de la pinza")
+	var subscriptions := bag.changed.get_connections().size()
+	farm.extraction.hide()
+	_check(not farm.extraction.is_active() and not farm.extraction.is_processing()
+		and farm.hud.visible and attempt.state == SeedExtractionRound.State.CANCELLED
+		and bag.count(&"fruit") == 1, "Ocultar la extracción libera el mundo sin consumir")
+	await _tap(KEY_P)
+	_check(farm.extraction.is_active() and attempt != farm.extraction._round
+		and bag.changed.get_connections().size() == subscriptions, "Ronda nueva sin duplicar señales")
+	bag.equip(&"shovel")
+	_check(not farm.extraction.is_active() and farm.hud.visible and bag.count(&"fruit") == 1,
+		"Desequipar alicates desde otro sistema cancela la ronda")
+	await _tap(KEY_3)
+	await _tap(KEY_P)
+	bag.apply({&"fruit": -1})
+	_check(not farm.extraction.is_active() and farm.hud.visible and bag.count(&"seed") == 4,
+		"Retirar la última manzana cancela sin premio")
+	await _tap(KEY_P)
+	_check(not farm.extraction.is_active(), "P sin fruta no bloquea el huerto")
+	bag.apply({&"fruit": 1})
+	farm.hud.clear_message()
 	# Componer un pequeño cercado con ambas orientaciones, pagando cada pieza.
 	for x in range(8, 12):
 		_check(buildings.place(Vector2i(x, 4), &"fence"), "Tramo norte " + str(x))
@@ -164,6 +218,36 @@ func _run() -> void:
 	await process_frame
 	await _capture("building")
 	_check(farm.field.light.color.b < 1.0, "Iluminación nocturna")
+	# El lado este delimita la casilla de salida. Desmonta sólo ese tramo.
+	await _tap(KEY_J)
+	_check(bag.count(&"wood") == 89 and buildings.structures.size() == 8,
+		"J retira sólo el tramo marcado")
+	await _tap(KEY_1)
+	await _tap(KEY_D)
+	await _tap(KEY_F)
+	var destination := cell + 2 * Vector2i.RIGHT
+	_check(farm.field.moving() and not grid.is_plot(destination), "F no actúa a mitad del paso")
+	for i in 15:
+		await process_frame
+	_check(grid.is_plot(destination) and grid.plots.size() == 2 and buildings.structures.size() == 8
+		and bag.count(&"wood") == 89, "F al llegar crea sólo la parcela contigua")
+	_key(KEY_S, true)
+	await _tap(KEY_J)
+	_key(KEY_S, false)
+	_check(grid.player_cell == Vector2i(11, 5) and buildings.kind_at(Vector2i(11, 6)) == &""
+		and bag.count(&"wood") == 96, "Girar y pulsar J a la vez retira la pieza en la nueva dirección")
+	await process_frame
+	await process_frame
+	await _tap(KEY_S)
+	_key(KEY_A, true)
+	await _tap(KEY_J)
+	_key(KEY_A, false)
+	await _tap(KEY_ESCAPE)
+	for i in 15:
+		await process_frame
+	_check(grid.player_cell == Vector2i(11, 6) and buildings.kind_at(Vector2i(10, 6)) == &"gate"
+		and bag.count(&"wood") == 96, "Esc descarta el desmontaje pendiente al caminar")
+	await _tap(KEY_3)
 	await _tap(KEY_P)
 	var seeds := bag.count(&"seed")
 	farm.extraction.get_parent().remove_child(farm.extraction)
@@ -171,4 +255,4 @@ func _run() -> void:
 		and bag.count(&"fruit") == 1, "Desmontar la interfaz aborta sin cobrar")
 	farm.extraction.free()
 	print("Verificaciones de escena completadas  ", checks)
-	quit()
+	quit(1 if failed else 0)

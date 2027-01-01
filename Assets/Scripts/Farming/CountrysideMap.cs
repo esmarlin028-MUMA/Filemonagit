@@ -90,7 +90,7 @@ public sealed class CountrysideMap : MonoBehaviour
         var art = new Dictionary<string, Sprite>();
         foreach (var sprite in Resources.LoadAll<Sprite>("Huerta")) art.Add(sprite.name, sprite);
         map.AlignExterior(art);
-        map.Fences = new GardenFences(map.transform, art, map.Slice(888, 384, 48, 58));
+        map.Fences = new GardenFences(map.transform, art);
         map.Garden = new GardenGround(map.transform, map.Terrain(32), art["CursorPala"], map.Fences);
         map.PlacePlayer();
         map.Cow = Berta.Spawn(map.transform, new Vector2(11.6f, 10.4f), map.player.GetComponent<BoxCollider2D>());
@@ -111,6 +111,13 @@ public sealed class CountrysideMap : MonoBehaviour
     {
         foreach (Transform child in transform)
         {
+            // Las escenas antiguas traían cercas ya montadas. Las nuevas piezas
+            // solo se crean al pagar la obra o restaurar el inventario.
+            if (child.name is "Poste" or "Travesaños" or "Valla")
+            {
+                child.gameObject.SetActive(false);
+                continue;
+            }
             if (child.name == "Casa")
             {
                 // La columna 512 aún contiene flores de la baldosa contigua.
@@ -350,8 +357,6 @@ public sealed class CountrysideMap : MonoBehaviour
     {
         var house = Prop("Casa", Slice(518, 0, 484, 384), 8, 14);
         Footprint(house, 6.77f, 3.14f, .4f);
-        Fence(2, 6, 12.6f);
-        Fence(10, 14, 12.6f);
         foreach (float side in new[] { -1f, 1f })
         {
             Tree(8 + side * 5.65f, 16.5f, Species.Cerezo);
@@ -360,13 +365,9 @@ public sealed class CountrysideMap : MonoBehaviour
         }
 
         // Kitchen garden and the farm stand share the south lane.
-        Fence(1.5f, 10.5f, 1.75f);
-        Fence(1.5f, 4.5f, 7.45f);
-        Fence(7.5f, 10.5f, 7.45f);
         Hay(11.6f, 4.5f);
         Bush(12.9f, 6.7f, true);
         Tree(14, 3, Species.Melocotonero);
-        Fence(17, 25, 2.6f);
         Solid("Jeep", Slice(512, 384, 192, 126), 21.6f, 6.15f, 2.72f, 1.04f, .12f);
         Solid("Sacos", Slice(704, 384, 70, 64), 23.74f, 6.15f, .92f, .62f, .09f);
         Solid("Caja", Slice(780, 384, 70, 76), 24.9f, 6.15f, .92f, .76f, .1f);
@@ -385,18 +386,12 @@ public sealed class CountrysideMap : MonoBehaviour
         for (int i = 0; i < 4; i++)
         for (int j = 0; j < 3; j++)
             Tree(19.1f + i * 3.12f, 18.9f + j * 3.45f, Species.Melocotonero);
-        Fence(19, 22, 27.5f);
-        Fence(25, 28, 27.5f);
         Bush(18.8f, 23.7f, true);
         Bush(28.6f, 23.7f, true);
         Tree(11.9f, 25.8f, Species.Cerezo);
         Bush(10.65f, 25.3f);
         Bush(13.1f, 25.3f, true);
 
-        // Both gates face the approach to the northern vegetable beds.
-        Fence(41, 45, 25.8f);
-        Fence(49, 54, 25.8f);
-        Fence(41, 54, 33.55f);
         Pot(45.3f, 25.25f);
         Pot(48.7f, 25.25f);
         Hay(42.4f, 23.8f);
@@ -404,7 +399,6 @@ public sealed class CountrysideMap : MonoBehaviour
         Bush(53.45f, 22.55f);
         Tree(39, 29.6f, Species.Melocotonero);
         Bush(39.45f, 28f, true);
-        Fence(62, 67, 12.5f);
         Bush(66.9f, 14.25f, true);
         Pot(65.35f, 16.25f);
         Pot(63.5f, 16.25f);
@@ -517,18 +511,6 @@ public sealed class CountrysideMap : MonoBehaviour
         box.offset = Vector2.up * (bottom + height * .5f);
         box.edgeRadius = .04f;
         prop.GetComponent<SpriteRenderer>().sortingOrder = Depth(prop.localPosition.y + box.offset.y);
-    }
-
-    private void Fence(float start, float end, float y)
-    {
-        var post = Slice(864, 384, 16, 58);
-        var rails = Slice(888, 384, 48, 58);
-        for (float x = start; x <= end; x++)
-        {
-            Prop("Poste", post, x, y);
-            if (x < end) Prop("Travesaños", rails, x + .5f, y);
-        }
-        Block("Valla", (start + end) * .5f, y + .16f, end - start + .25f, .32f);
     }
 
     internal static int Depth(float feetY) => 2000 - Mathf.RoundToInt(feetY * 32);

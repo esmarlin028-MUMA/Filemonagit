@@ -5,7 +5,8 @@ signal advanced(total_minutes: int)
 
 const MINUTES_PER_DAY := 24 * 60
 const MINUTES_PER_SECOND := 10.0
-const MAX_MINUTES := 9223372036854775807
+# Reservar un día de margen para las fechas de maduración y de nueva cosecha.
+const MAX_MINUTES := 9223372036854775807 - MINUTES_PER_DAY
 
 var total_minutes: int = 8 * 60
 var day: int:

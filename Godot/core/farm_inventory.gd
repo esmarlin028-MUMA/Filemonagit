@@ -36,8 +36,17 @@ func has(id: StringName, amount: int = 1) -> bool:
 	return amount > 0 and count(id) >= amount
 
 
+## Valida el lote sin modificar las existencias ni emitir señales.
+func can_apply(delta: Dictionary) -> bool:
+	return _apply(delta, false)
+
+
 ## Un solo cambio para toda la operación, incluso si se retira la herramienta en uso.
 func apply(delta: Dictionary) -> bool:
+	return _apply(delta, true)
+
+
+func _apply(delta: Dictionary, commit: bool) -> bool:
 	var updated := _counts.duplicate()
 	for key in delta:
 		if typeof(key) not in [TYPE_STRING_NAME, TYPE_STRING] or typeof(delta[key]) != TYPE_INT:
@@ -52,7 +61,7 @@ func apply(delta: Dictionary) -> bool:
 			return false
 		updated[id] = current + amount
 
-	if updated != _counts:
+	if commit and updated != _counts:
 		_counts = updated
 		if not has(_equipped):
 			_equipped = &""

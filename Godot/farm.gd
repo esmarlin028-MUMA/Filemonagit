@@ -5,6 +5,9 @@ extends Node2D
 const TOOLS := {&"equip_shovel": &"shovel", &"equip_axe": &"axe", &"equip_pliers": &"pliers"}
 const DIRECTIONS := {&"move_up": Vector2i.UP, &"move_down": Vector2i.DOWN,
 		&"move_left": Vector2i.LEFT, &"move_right": Vector2i.RIGHT}
+const ACTIONS := [&"help", &"shop", &"extract", &"rest_day", &"use_tool",
+		&"interact", &"demolish", &"build_fence", &"build_gate"]
+const TREE_NAMES := ["Semilla", "Brote", "Manzano joven", "Manzano"]
 const TURN_TIME := 0.12
 
 var inventory := FarmInventory.new({
@@ -19,6 +22,8 @@ var buildings := BuildingSystem.new(grid, inventory)
 var shop := ShopSeedService.new(inventory)
 var facing := Vector2i.DOWN
 var _turn_left := 0.0
+var _pending_action: StringName = &""
+var _pending_direction := Vector2i.ZERO
 
 @onready var field: OrchardView = $Field
 @onready var hud: FarmHud = $Interface/Hud
@@ -41,80 +46,128 @@ func _resume() -> void:
 
 func _process(delta: float) -> void:
 	if is_instance_valid(extraction) and extraction.is_active():
+		_pending_action = &""
 		return
 	if hud.panel != FarmHud.HudMode.NONE:
+		_pending_action = &""
 		_panel_input()
 		return
 	clock.tick(delta)
 	field.animate(delta)
+	_read_input()
 	if field.moving():
 		return
-	if Input.is_action_just_pressed(&"help"):
-		hud.open_panel(FarmHud.HudMode.HELP)
-		return
-	if Input.is_action_just_pressed(&"shop"):
-		hud.open_panel(FarmHud.HudMode.SHOP)
+	if _pending_action == &"":
+		_move(delta)
+	else:
+		var action := _pending_action
+		_pending_action = &""
+		_turn(_pending_direction)
+		_perform(action, target())
+	_update_hint()
+
+
+func _read_input() -> void:
+	# Durante el paso se conserva una sola orden. Al llegar se comprueban
+	# el destino, la mochila y la herramienta antes de actuar.
+	if Input.is_action_just_pressed(&"cancel_game"):
+		_pending_action = &""
 		return
 	for action in TOOLS:
 		if Input.is_action_just_pressed(action):
-			inventory.equip(TOOLS[action])
-			hud.clear_message()
-	if Input.is_action_just_pressed(&"extract"):
-		if not is_instance_valid(extraction) or not extraction.is_inside_tree():
-			hud.notify("La mesa de extracción no está disponible.", false)
-		elif extraction.start(inventory, stats.anxiety):
-			hud.hide()
-		elif not inventory.is_equipped(&"pliers"):
-			hud.notify("Necesitas tener y equipar los alicates con 3.", false)
-		else:
-			hud.notify("Recoge una manzana antes de extraer semillas.", false)
-		return
-	if Input.is_action_just_pressed(&"rest_day"):
-		clock.advance(FarmClock.MINUTES_PER_DAY)
-		hud.notify("Has descansado un día completo.")
-	elif Input.is_action_just_pressed(&"use_tool"):
-		_use_tool(target())
-	elif Input.is_action_just_pressed(&"interact"):
-		_interact(target())
-	elif Input.is_action_just_pressed(&"demolish"):
-		var before := inventory.count(&"wood")
-		if buildings.demolish(target()):
-			hud.notify("Pieza retirada. Recuperas %d de madera." % (inventory.count(&"wood") - before))
-		else:
-			hud.notify("Apunta a una cerca o un portón construido.", false)
-	elif Input.is_action_just_pressed(&"build_fence"):
-		_build(target(), &"fence")
-	elif Input.is_action_just_pressed(&"build_gate"):
-		_build(target(), &"gate")
+			# Una F pendiente nunca debe usar una herramienta distinta.
+			_pending_action = &""
+			if inventory.equip(TOOLS[action]):
+				hud.clear_message()
+			else:
+				hud.notify("Esa herramienta no está en la mochila.", false)
+				return
+	for action in ACTIONS:
+		if Input.is_action_just_pressed(action):
+			_pending_action = action
+			_pending_direction = _input_direction()
+			return
+
+
+func _perform(action: StringName, cell: Vector2i) -> void:
+	match action:
+		&"help":
+			hud.open_panel(FarmHud.HudMode.HELP)
+		&"shop":
+			hud.open_panel(FarmHud.HudMode.SHOP)
+		&"extract":
+			_start_extraction()
+		&"rest_day":
+			clock.advance(FarmClock.MINUTES_PER_DAY)
+			hud.notify("Has descansado un día completo.")
+		&"use_tool":
+			_use_tool(cell)
+		&"interact":
+			_interact(cell)
+		&"demolish":
+			var before := inventory.count(&"wood")
+			if buildings.demolish(cell):
+				hud.notify("Pieza retirada. Recuperas %d de madera." % (inventory.count(&"wood") - before))
+			elif buildings.kind_at(cell) != &"":
+				hud.notify("No hay espacio para recuperar la madera.", false)
+			else:
+				hud.notify("Apunta a una cerca o un portón construido.", false)
+		&"build_fence":
+			_build(cell, &"fence")
+		&"build_gate":
+			_build(cell, &"gate")
+
+
+func _start_extraction() -> void:
+	if not is_instance_valid(extraction) or not extraction.is_inside_tree():
+		hud.notify("La mesa de extracción no está disponible.", false)
+	elif extraction.start(inventory, stats.anxiety):
+		hud.hide()
+	elif not inventory.is_equipped(&"pliers"):
+		hud.notify("Necesitas tener y equipar los alicates con 3.", false)
 	else:
-		_move(delta)
-	_update_hint()
+		hud.notify("Recoge una manzana antes de extraer semillas.", false)
 
 
 func target() -> Vector2i:
 	return grid.player_cell + facing
 
 
+func _input_direction() -> Vector2i:
+	# Al cambiar de dirección se puede seguir sujetando la tecla anterior.
+	for action in DIRECTIONS:
+		if Input.is_action_just_pressed(action):
+			return DIRECTIONS[action]
+	for action in DIRECTIONS:
+		if Input.is_action_pressed(action):
+			return DIRECTIONS[action]
+	return Vector2i.ZERO
+
+
+func _turn(direction: Vector2i) -> void:
+	if direction != Vector2i.ZERO and facing != direction:
+		facing = direction
+		field.face(facing)
+		_turn_left = TURN_TIME
+		hud.clear_message()
+
+
 func _move(delta: float) -> void:
 	# Una pulsación corta gira a Filomena sin avanzar sobre el destino.
-	for action in DIRECTIONS:
-		if not Input.is_action_pressed(action):
-			continue
-		var direction: Vector2i = DIRECTIONS[action]
-		if facing != direction:
-			facing = direction
-			field.face(facing)
-			_turn_left = TURN_TIME
-			hud.clear_message()
-		elif _turn_left > 0.0:
-			_turn_left -= delta
-		else:
-			var previous := grid.player_cell
-			if grid.set_player_cell(target()):
-				field.walk(previous)
-				hud.clear_message()
+	var direction := _input_direction()
+	if direction == Vector2i.ZERO:
+		_turn_left = 0.0
 		return
-	_turn_left = 0.0
+	if facing != direction:
+		_turn(direction)
+		return
+	if _turn_left > 0.0:
+		_turn_left -= delta
+		return
+	var previous := grid.player_cell
+	if grid.set_player_cell(target()):
+		field.walk(previous)
+		hud.clear_message()
 
 
 func _use_tool(cell: Vector2i) -> void:
@@ -126,10 +179,14 @@ func _use_tool(cell: Vector2i) -> void:
 	elif inventory.is_equipped(&"axe"):
 		if trees.chop(cell):
 			hud.notify("Árbol talado. +%d de madera." % TreeSystem.WOOD_PER_TREE)
+		elif trees.trees.has(cell) and trees.trees[cell].stage(clock.total_minutes) == TreePlot.Stage.MATURE:
+			hud.notify("No hay espacio para guardar la madera.", false)
 		else:
 			hud.notify("Usa el hacha frente a un árbol adulto.", false)
-	else:
+	elif inventory.is_equipped(&"pliers"):
 		hud.notify("Pulsa P para extraer semillas con los alicates.")
+	else:
+		hud.notify("Elige una herramienta de la mochila.", false)
 
 
 func _interact(cell: Vector2i) -> void:
@@ -141,6 +198,8 @@ func _interact(cell: Vector2i) -> void:
 	elif trees.trees.has(cell):
 		if trees.harvest(cell):
 			hud.notify("Recogiste una manzana.")
+		elif trees.trees[cell].has_fruit(clock.total_minutes):
+			hud.notify("No hay espacio para guardar la manzana.", false)
 		else:
 			hud.notify("Aún no hay fruta madura.", false)
 	elif grid.is_plot(cell):
@@ -194,13 +253,15 @@ func _update_hint() -> void:
 	var tree: TreePlot = trees.trees.get(cell)
 	var hint := "Hierba libre"
 	if tree != null:
-		var percent := floori(tree.growth(clock.total_minutes) * 100)
-		if percent < 100:
-			hint = "Manzano joven   ·   %d %%" % percent
+		var stage := tree.stage(clock.total_minutes)
+		var remaining := tree.minutes_to_fruit(clock.total_minutes)
+		if remaining == 0:
+			hint = "Manzano   ·   Enter para recoger   ·   2 y F para talar"
 		else:
-			hint = "Manzano   ·   2 y F para talar"
-			if tree.has_fruit(clock.total_minutes):
-				hint += "   ·   Enter para recoger"
+			@warning_ignore("integer_division")
+			hint = "%s   ·   Fruta en %02d h %02d min" % [TREE_NAMES[stage], remaining / 60, remaining % 60]
+			if stage == TreePlot.Stage.MATURE:
+				hint += "   ·   2 y F para talar"
 	elif buildings.kind_at(cell) == &"gate":
 		hint = "Enter   Cerrar portón" if buildings.is_open(cell) else "Enter   Abrir portón"
 		hint += "   ·   J   Retirar"
@@ -209,13 +270,15 @@ func _update_hint() -> void:
 	elif OrchardLayout.JEEP.has_point(cell):
 		hint = "Enter   Comprar semillas o vender fruta"
 	elif grid.is_plot(cell):
-		hint = "Enter   Sembrar una semilla"
+		hint = "Enter   Sembrar una semilla" if inventory.has(&"seed") else "Sin semillas   ·   T   Comprar   ·   P   Extraer"
 	elif not grid.can_till(cell):
 		hint = "Terreno no cultivable"
 	elif inventory.is_equipped(&"shovel"):
 		hint = "F   Labrar la tierra"
 	elif inventory.is_equipped(&"axe"):
 		hint = "F   Talar un árbol adulto"
-	else:
+	elif inventory.is_equipped(&"pliers"):
 		hint = "P   Extraer semillas de una manzana"
+	else:
+		hint = "Elige una herramienta de la mochila."
 	hud.set_hint(hint)

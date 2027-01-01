@@ -17,6 +17,8 @@ func _init(grid: PlotGrid, inventory: FarmInventory, clock: FarmClock) -> void:
 	_clock = clock
 
 
+## Al cargar el mapa se registran los manzanos silvestres sobre hierba.
+## Las acciones del jugador siempre pasan por plant() y exigen una semilla.
 func add_mature(cell: Vector2i) -> bool:
 	if not _grid.occupy(cell):
 		return false
@@ -26,12 +28,14 @@ func add_mature(cell: Vector2i) -> bool:
 
 
 func plant(cell: Vector2i, item: StringName = &"seed") -> bool:
-	if item != &"seed" or not _grid.occupy(cell, true):
+	if item != &"seed" or not _inventory.has(item) or not _grid.occupy(cell, true):
 		return false
+	# La señal de la mochila ya debe encontrar el árbol en la parcela.
+	trees[cell] = TreePlot.new(_clock.total_minutes)
 	if not _inventory.apply({&"seed": -1}):
+		trees.erase(cell)
 		_grid.release(cell)
 		return false
-	trees[cell] = TreePlot.new(_clock.total_minutes)
 	changed.emit(cell)
 	return true
 
@@ -52,13 +56,14 @@ func harvest(cell: Vector2i) -> bool:
 
 func chop(cell: Vector2i) -> bool:
 	var tree: TreePlot = trees.get(cell)
-	if tree == null or tree.growth(_clock.total_minutes) < 1.0 or not _inventory.is_equipped(&"axe"):
+	if tree == null or tree.stage(_clock.total_minutes) != TreePlot.Stage.MATURE or not _inventory.is_equipped(&"axe"):
 		return false
-	trees.erase(cell)
-	if not _inventory.apply({&"wood": WOOD_PER_TREE}):
-		trees[cell] = tree
+	var reward := {&"wood": WOOD_PER_TREE}
+	if not _inventory.can_apply(reward):
 		return false
 	# El bancal permanece labrado. Un árbol silvestre deja hierba libre.
+	trees.erase(cell)
 	_grid.release(cell)
+	_inventory.apply(reward)
 	changed.emit(cell)
 	return true

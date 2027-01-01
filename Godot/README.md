@@ -13,8 +13,10 @@ La partida de Unity se conserva aparte.
 1. Filomena empieza frente a hierba libre con la pala equipada, dos semillas,
    tres manzanas, 45 monedas y las tres herramientas. Pulsa **F** para labrar
    y **Enter** para gastar una semilla. No se generan cercas ni portones.
-2. Pulsa **N** para avanzar 24 horas. **Enter** recoge una manzana del árbol
-   adulto. Se puede volver a cosechar tras otro día completo.
+2. El marcador de la casilla indica cuánto falta para la fruta. La semilla
+   pasa a brote a las 3 horas, a manzano joven a las 9 y a adulto a las 24.
+   Puedes esperar o pulsar **N** para avanzar un día. **Enter** recoge una
+   manzana del adulto. La siguiente estará lista 24 horas después de recogerla.
 3. Equipa el hacha con **2** y pulsa **F** frente al árbol. Ganarás 200 de madera.
    La parcela queda labrada. Un manzano silvestre deja hierba al talarlo.
 4. Gira hacia otra casilla libre y pulsa **B** para gastar 10 de madera en una
@@ -42,6 +44,10 @@ Las acciones se editan en **Proyecto → Ajustes del proyecto → Mapa de entrad
 | `rest_day` | N | Avanza 1.440 minutos. |
 | `help`, `change_anxiety` | H, luego Q | Abre la ayuda y alterna la ansiedad de prueba entre 0, 50 y 85. |
 
+Durante un paso puedes pulsar una acción. Se guarda la última orden y se
+comprueba su validez al llegar. **Esc** la descarta. Si pulsas una dirección
+y una acción juntas, Filomena gira hacia esa casilla antes de actuar.
+
 ## Extracción
 
 ![Extracción con ansiedad alta](../ArtSource/Extraccion_Godot.png)
@@ -57,8 +63,10 @@ La velocidad de los alicates y los límites de tiempo son constantes.
   manzana sin dar semillas.
 - Esc durante la ronda cancela sin coste. Una ronda resuelta solo muestra su
   resultado. Ni cerrar ni volver a pulsar Enter repite o revierte el cobro.
-- La mochila se comprueba al inicio y al resolver. Si ha cambiado el equipo,
-  falta la fruta o no caben las semillas, se cancela la operación completa.
+- Si otro sistema quita los alicates, cambia la herramienta o retira la
+  última manzana, la ronda se cierra sin cargos. Ocultar el panel también
+  libera el control. Si al resolver la ronda faltara espacio para las semillas,
+  se conserva la fruta. La siguiente partida empieza con ambos tiempos a cero.
 
 ## Escena y puntos de integración
 
@@ -80,13 +88,13 @@ con la misma mochila, el mismo reloj y la misma cuadrícula.
 
 | Módulo | Responsabilidad y contrato |
 | --- | --- |
-| [FarmInventory](core/farm_inventory.gd) | Consulta `count`, `has` e `is_equipped`. Usa `equip` para seleccionar y `apply` con un diccionario de diferencias enteras para cambiar existencias y saldo de forma atómica. Una transacción confirmada emite `changed`. Los identificadores son `wood`, `seed`, `fruit`, `coins`, `axe`, `pliers` y `shovel`. |
+| [FarmInventory](core/farm_inventory.gd) | Consulta `count`, `has` e `is_equipped`. Usa `equip` para seleccionar. `can_apply` valida un lote de diferencias enteras sin cambios y `apply` actualiza existencias y saldo en una sola transacción. Cuando se emite `changed`, la cuadrícula y la mochila ya concuerdan. Los identificadores son `wood`, `seed`, `fruit`, `coins`, `axe`, `pliers` y `shovel`. |
 | [ShopSeedService](core/shop_seed_service.gd) | `buy(n)` compra semillas a 5 monedas cada una y `sell_fruit(n)` vende manzanas por 8. Ambos precios son constantes ajustables. |
 | [FarmClock](core/farm_clock.gd) | `tick(delta)` simula diez minutos por segundo. Para usar un reloj externo, sustituye la llamada a `tick` por `advance(minutos_transcurridos)`. La señal `advanced(total_minutes)` actualiza luz, árboles y HUD. |
 | [FarmPlayerStats](core/farm_player_stats.gd) | Asigna la ansiedad real a `stats.anxiety` en vez de usar el selector de prueba. La señal `anxiety_changed` actualiza el marcador. |
 | [OrchardLayout](world/orchard_layout.gd) y [PlotGrid](world/plot_grid.gd) | Registran obstáculos con `block`, caminos transitables con `reserve` y al jugador con `set_player_cell`. Consulta `is_walkable` para el movimiento. Los árboles iniciales se registran como silvestres mediante `add_mature` durante la preparación del mapa. |
 | [ShovelSystem](world/shovel_system.gd) | `till(cell)` exige pala equipada, hierba libre y límites válidos. `plot_added` pinta únicamente `Soil`. No hay dependencia del constructor. |
-| [TreeSystem](world/tree_system.gd) y [TreePlot](world/tree_plot.gd) | `plant` acepta exclusivamente `seed` en una parcela vacía y descuenta una unidad. `growth` y `has_fruit` usan fechas absolutas. `harvest` y `chop` solo modifican el mundo cuando hay espacio para la recompensa. |
+| [TreeSystem](world/tree_system.gd) y [TreePlot](world/tree_plot.gd) | `plant` acepta exclusivamente `seed` en una parcela vacía y descuenta una unidad. `stage`, `growth`, `minutes_to_fruit` y `has_fruit` reciben los minutos absolutos del reloj. `harvest` y `chop` solo modifican el mundo cuando hay espacio para la recompensa. |
 | [BuildingSystem](world/building_system.gd) | `place`, `toggle` y `demolish` gestionan el coste, el paso y el reembolso. Un portón abierto aún reserva su terreno y no se puede cerrar sobre Filomena. |
 | [SeedExtractionRound](extraction/seed_extraction_round.gd) y [SeedExtractionMinigame](extraction/seed_extraction_minigame.gd) | Modelo de ronda y vista separada. Llama a `start(inventory, anxiety)`, bloquea las acciones del mundo mientras `is_active()` y escucha `closed`. `abort()` y la salida del árbol de escenas liberan la ronda. |
 | [OrchardView](view/orchard_view.gd), [FarmHud](view/farm_hud.gd) y [PixelIcons](view/pixel_icons.gd) | Escuchan los cambios de estado. El terreno, el personaje y las estructuras usan los atlas locales de [art](art/) con filtrado de vecino más cercano, sin mipmaps. La resolución base es 960 × 540. |
@@ -103,13 +111,16 @@ godot --headless --fixed-fps 60 --script res://tests/play_tests.gd
 ```
 
 - [Inventario y reloj](tests/core_tests.gd) cubre saldos, límites de almacenamiento,
-  herramientas retiradas, fin de día y límites de ansiedad.
+  herramientas retiradas, fin de día, límites de ansiedad y el ciclo completo
+  de compra, siembra, cosecha, extracción y nueva siembra.
 - [Terreno y construcción](tests/world_tests.gd) comprueba parcelas contiguas sin
   cercas, siembra sin semilla o con fruta, minutos 1.439 y 1.440, cierres sobre
-  el jugador, saldos insuficientes, devoluciones repetidas y errores de inventario.
+  el jugador, saldos insuficientes, devoluciones repetidas y el estado que ven
+  los observadores de la mochila mientras se coloca o se retira una pieza.
 - [Extracción](tests/extraction_tests.gd) prueba las tres velocidades, las pausas,
   el regreso tras 2,999 s, el fallo al segundo 3, los 10 s acumulados y la cancelación.
 - [Escena](tests/play_tests.gd) inyecta pulsaciones del Input Map en la escena real,
-  completa una ronda con Espacio y comprueba la limpieza. Para capturar la interfaz,
+  prueba acciones durante el movimiento, el botón izquierdo y Espacio, y comprueba
+  que se recupera el control tras cerrar el minijuego. Para capturar la interfaz,
   ejecuta la última orden sin `--headless` y añade `-- --capture`. Las imágenes
   quedan en la caché local `.godot/`.

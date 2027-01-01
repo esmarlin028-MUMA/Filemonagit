@@ -4,14 +4,18 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 [DisallowMultipleComponent]
-public sealed class PlayerInventory : MonoBehaviour
+public sealed partial class PlayerInventory : MonoBehaviour
 {
     [Serializable]
     public sealed class SaveData
     {
         public int[] quantities;
         public int milk; // Cero en las partidas anteriores a Berta.
-        public int openGates;
+        public int openGates; // Compatibilidad con las dos puertas fijas antiguas.
+        public int[] seeds;
+        public int apples, wood;
+        public Vector2Int[] felled;
+        public GardenFences.PieceData[] pieces;
         public bool[] equipped;
         public Vector2Int[] harvested; // Partidas anteriores a la siembra manual.
         public GardenPlots.SaveData garden;
@@ -28,12 +32,14 @@ public sealed class PlayerInventory : MonoBehaviour
     private const int MilkEnergy = 10, MilkPrice = 6;
     private const int Gloves = 0;
     private const int Basket = 1;
-    private const int Shovel = 2;
+    private const int Shovel = 2, Axe = 3, Pliers = 4;
     private static readonly (string name, string effect)[] Gear =
     {
         ("Guantes de huerta", "Cada cosecha cuesta 1 de energía en vez de 2."),
         ("Cesta de mimbre", "Alcanza cultivos hasta media casilla más lejos."),
-        ("Pala", "F · Cava una parcela en la hierba que tienes delante.")
+        ("Pala", "F · Labra la hierba libre que tienes delante."),
+        ("Hacha", "F · Tala un árbol adulto para ganar 200 de madera."),
+        ("Alicates", "P · Extrae dos semillas de una fruta.")
     };
 
     private readonly int[] quantities = new int[Produce.Length];
@@ -45,7 +51,9 @@ public sealed class PlayerInventory : MonoBehaviour
     private CountrysideMap map;
     private PlayerController2D player;
     private CrowFlock flock;
-    private InputAction dig;
+    private InputAction dig, buildFence, buildGate, demolish, extract;
+    private SeedExtractionView extraction;
+    private readonly RaycastHit2D[] chopHits = new RaycastHit2D[1];
     private HouseKitchenView kitchenView;
     private JeepShopView shop;
     private SeedMenu seedMenu;
@@ -64,20 +72,26 @@ public sealed class PlayerInventory : MonoBehaviour
     // La leche va después de los platos, sin alterar los índices de cultivos ni recetas.
     internal int MilkIndex => Produce.Length + Kitchen.RecipeCount;
     public int MilkCount { get; private set; }
-    public int ItemCount => plots.Count > 0 ? MilkIndex + 1 : 0;
+    internal int AppleIndex => MilkIndex + 1;
+    internal Sprite AppleIcon { get; private set; }
+    public int Wood { get; private set; }
+    public int Apples { get; private set; }
+    internal bool PliersEquipped => equipped[Pliers];
+    internal int Anxiety => game.Stats.Anxiety;
+    public int ItemCount => plots.Count > 0 ? AppleIndex + 1 : 0;
     public int EquipmentCount => plots.Count > 0 ? Gear.Length : 0;
     public int Quantity(int index) => index < Produce.Length ? quantities[index] :
-        index == MilkIndex ? MilkCount : Kitchen.DishCount(index - Produce.Length);
+        index == AppleIndex ? Apples : index == MilkIndex ? MilkCount : Kitchen.DishCount(index - Produce.Length);
     public string ItemName(int index) => index < Produce.Length ? Produce[index].name :
-        index == MilkIndex ? "Leche" : Kitchen.RecipeName(index - Produce.Length);
+        index == AppleIndex ? "Manzana" : index == MilkIndex ? "Leche" : Kitchen.RecipeName(index - Produce.Length);
     public Sprite ItemIcon(int index) => index < Produce.Length ? icons[index] :
-        index == MilkIndex ? MilkIcon : KitchenArt.Dish(index - Produce.Length);
+        index == AppleIndex ? AppleIcon : index == MilkIndex ? MilkIcon : KitchenArt.Dish(index - Produce.Length);
     public int Price(int index) => index < Produce.Length ? Produce[index].price :
-        index == MilkIndex ? MilkPrice : Kitchen.Price(index - Produce.Length);
+        index == AppleIndex ? 8 : index == MilkIndex ? MilkPrice : Kitchen.Price(index - Produce.Length);
 
     private bool IsDish(int index) => index >= Produce.Length && index < MilkIndex;
     private int Energy(int index) => index < Produce.Length ? Produce[index].energy :
-        index == MilkIndex ? MilkEnergy : Kitchen.Energy(index - Produce.Length);
+        index == AppleIndex ? 10 : index == MilkIndex ? MilkEnergy : Kitchen.Energy(index - Produce.Length);
 
     public string ItemDescription(int index)
     {
@@ -100,11 +114,16 @@ public sealed class PlayerInventory : MonoBehaviour
         feet = GetComponent<BoxCollider2D>();
         player = GetComponent<PlayerController2D>();
         dig = InputSystem.actions["Player/Dig"];
+        buildFence = InputSystem.actions["Player/BuildFence"];
+        buildGate = InputSystem.actions["Player/BuildGate"];
+        demolish = InputSystem.actions["Player/Demolish"];
+        extract = InputSystem.actions["Player/Extract"];
         plots.Bind(map.Garden, feet);
         var catalog = VisualCatalog.LoadDefault();
         if (catalog)
         {
             MilkIcon = catalog.MilkIcon;
+            AppleIcon = catalog.AppleIcon;
             for (int i = 0; i < icons.Length; i++)
                 icons[i] = catalog.ProduceIcon(i);
         }
@@ -146,7 +165,10 @@ public sealed class PlayerInventory : MonoBehaviour
 
     public string ToggleEquipment(int index)
     {
-        equipped[index] = !equipped[index];
+        bool enable = !equipped[index];
+        // Las herramientas se usan de una en una. Guantes y cesta siguen siendo accesorios.
+        if (enable && index >= Shovel) Array.Clear(equipped, Shovel, Gear.Length - Shovel);
+        equipped[index] = enable;
         return equipped[index] ? "Equipado" : "Retirado";
     }
 
@@ -157,7 +179,8 @@ public sealed class PlayerInventory : MonoBehaviour
             "Ordeña a Berta para conseguir leche." : "Recoge este cultivo en la huerta.";
         int gain = Mathf.Min(100 - game.Stats.Energy, Energy(index));
         if (gain == 0) return "Ya tienes toda tu energía.";
-        if (index == MilkIndex) MilkCount--;
+        if (index == AppleIndex) Apples--;
+        else if (index == MilkIndex) MilkCount--;
         else quantities[index]--;
         game.Stats.ModifyEnergy(gain);
         return $"Energía +{gain}";
@@ -170,8 +193,32 @@ public sealed class PlayerInventory : MonoBehaviour
         if (blocked || !equipped[Shovel] || map.InsideHouse) map.Garden.HidePreview();
         if (blocked) return;
         plots.Refresh(game.Clock);
+        // Los paneles del jeep y de Berta ya han capturado las teclas si están abiertos.
+        var keys = Keyboard.current;
+        if (keys != null)
+        {
+            int tool = keys.digit1Key.wasPressedThisFrame ? Shovel : keys.digit2Key.wasPressedThisFrame ?
+                Axe : keys.digit3Key.wasPressedThisFrame ? Pliers : -1;
+            if (tool >= 0 && !equipped[tool])
+            {
+                ToggleEquipment(tool);
+                if (tool != Shovel) map.Garden.HidePreview();
+                Report(EquipmentDescription(tool));
+            }
+        }
         bool interact = CharacterMenu.InteractPressed;
         Vector2 position = feet.bounds.center;
+        if (extract.WasPressedThisFrame())
+        {
+            if (!PliersEquipped) Report("Equipa los alicates en X · Equipamiento.");
+            else
+            {
+                if (!extraction) extraction = gameObject.AddComponent<SeedExtractionView>();
+                if (!extraction.Open()) Report("Necesitas fruta y espacio para dos semillas.");
+            }
+            return;
+        }
+        if (!map.InsideHouse && HandleWorks(position)) return;
         if (!map.InsideHouse && equipped[Shovel])
         {
             Vector2Int target = Vector2Int.FloorToInt(position) + player.FacingStep;
@@ -182,7 +229,7 @@ public sealed class PlayerInventory : MonoBehaviour
                 if (valid)
                 {
                     plots.Dig(target);
-                    Report("Parcela lista · Entra por el portón sur.");
+                    Report("Parcela lista · Enter para elegir semilla.");
                 }
                 else Report("Busca hierba libre para cavar.");
                 return;
@@ -206,7 +253,7 @@ public sealed class PlayerInventory : MonoBehaviour
             }
             return;
         }
-        var gate = map.Fences.GatePrompt(position, interact);
+        var gate = map.Fences.GatePrompt(position, interact, player.FacingStep);
         if (gate != null)
         {
             messageUntil = 0;
@@ -225,14 +272,15 @@ public sealed class PlayerInventory : MonoBehaviour
             return;
         }
         float reach = equipped[Basket] ? 1.65f : 1.15f;
-        if (plots.TryNearest(position, reach, out var cell, out int item))
+        if (plots.TryNearest(position, reach, out var cell, out int item, player.FacingStep))
         {
+            if (item == AppleSeed) item = AppleIndex;
             if (interact && item >= 0) Harvest(cell, item);
             else if (interact && item == GardenPlots.Empty)
             {
                 messageUntil = 0;
                 if (!seedMenu) seedMenu = gameObject.AddComponent<SeedMenu>();
-                seedMenu.Open(plots, cell);
+                seedMenu.Open(cell);
             }
             else Prompt = item >= 0 ? $"Enter · Cosechar {ItemName(item)}" : plots.Status(cell, this);
         }
@@ -250,7 +298,8 @@ public sealed class PlayerInventory : MonoBehaviour
             if (interact) Rest();
             else Prompt = "Enter · Descansar";
         }
-        else Prompt = equipped[Shovel] ? "F · Cavar parcela" : "";
+        else Prompt = equipped[Shovel] ? "F · Labrar hierba" : equipped[Axe] ? "F · Talar árbol" :
+            PliersEquipped ? "P · Extraer semillas" : Wood > 0 ? "B · Cerca   G · Portón   J · Retirar" : "";
     }
 
     private void Inside(Vector2 position, bool interact)
@@ -292,7 +341,7 @@ public sealed class PlayerInventory : MonoBehaviour
 
     private void Harvest(Vector2Int cell, int item)
     {
-        if (Kitchen.Available(item) >= MaxHarvest)
+        if (item == AppleIndex ? Apples == int.MaxValue : Kitchen.Available(item) >= MaxHarvest)
         {
             Report("No hay espacio para más cultivos.");
             return;
@@ -304,7 +353,8 @@ public sealed class PlayerInventory : MonoBehaviour
             return;
         }
         plots.Harvest(cell);
-        quantities[item]++;
+        if (item == AppleIndex) Apples++;
+        else quantities[item]++;
         game.Stats.ModifyEnergy(-cost);
         int anxiety = game.Stats.Anxiety < 100 ? 1 : 0;
         game.Stats.ModifyAnxiety(anxiety);
@@ -313,7 +363,7 @@ public sealed class PlayerInventory : MonoBehaviour
 
     // El jeep compra todos los alimentos. Solo ofrece cultivos y leche.
     internal int BuyPrice(int item) =>
-        item >= 0 && item < ItemCount && !IsDish(item) ? 2 * Price(item) : 0;
+        item >= 0 && item < ItemCount && (item < Produce.Length || item == MilkIndex) ? 2 * Price(item) : 0;
 
     // Los botones y la transacción consultan las mismas reglas. El saldo y las
     // existencias se vuelven a comprobar al confirmar, antes de cambiar la mochila.
@@ -324,7 +374,7 @@ public sealed class PlayerInventory : MonoBehaviour
         if (buying)
         {
             int unit = BuyPrice(item);
-            if (unit <= 0) return "El jeep no vende platos preparados.";
+            if (unit <= 0) return "El jeep no ofrece este alimento.";
             if (unit > game.Money / amount) return "No tienes suficientes monedas.";
             if (item == MilkIndex ? MilkCount > int.MaxValue - amount :
                 Kitchen.Available(item) > MaxHarvest - amount)
@@ -353,6 +403,7 @@ public sealed class PlayerInventory : MonoBehaviour
         if (error != null) return error;
         int price = Price(item) * amount;
         if (item < Produce.Length) quantities[item] -= amount;
+        else if (item == AppleIndex) Apples -= amount;
         else if (item == MilkIndex) MilkCount -= amount;
         else if (!Kitchen.TryRemoveDish(item - Produce.Length, amount)) return "No quedan suficientes platos.";
         game.Stats.ModifyMoney(price);
@@ -389,7 +440,9 @@ public sealed class PlayerInventory : MonoBehaviour
         {
             quantities = (int[])quantities.Clone(),
             milk = MilkCount,
-            openGates = map ? map.Fences.OpenMask : 0,
+            wood = Wood, apples = Apples, seeds = (int[])seedCounts.Clone(),
+            pieces = map ? map.Fences.Capture() : null,
+            felled = map ? map.Garden.Forest.Capture() : null,
             equipped = (bool[])equipped.Clone(),
             garden = plots.Capture(),
             kitchen = Kitchen.Capture()
@@ -404,9 +457,10 @@ public sealed class PlayerInventory : MonoBehaviour
     public bool CanRestore(SaveData data)
     {
         if (data?.quantities?.Length != quantities.Length ||
-            (data.equipped?.Length != equipped.Length && data.equipped?.Length != Shovel) ||
+            (data.equipped?.Length != equipped.Length && data.equipped?.Length != 2 && data.equipped?.Length != 3) ||
             data.milk < 0 || data.openGates < 0 || data.openGates > 3 ||
-            !plots.CanRestore(data.garden, data.harvested, out int savedCount))
+            !ValidateOrchard(data, out var cleared) ||
+            !plots.CanRestore(data.garden, data.harvested, out int savedCount, cleared))
             return false;
         return HouseKitchen.CanRestore(data.kitchen, data.quantities, savedCount * PerPlot);
     }
@@ -414,7 +468,15 @@ public sealed class PlayerInventory : MonoBehaviour
     public void Restore(SaveData data)
     {
         if (flock) flock.ResetEvent();
-        if (map) map.Fences.OpenMask = data.openGates;
+        if (map)
+        {
+            map.Garden.Forest.Restore(data.felled);
+            map.Fences.Restore(data.pieces);
+        }
+        Wood = data.wood;
+        Apples = data.apples;
+        if (data.seeds?.Length == SeedKinds) data.seeds.CopyTo(seedCounts, 0);
+        else Array.Fill(seedCounts, StartingSeeds);
         plots.Restore(data.garden, data.harvested);
         plots.Refresh(game.Clock);
         data.quantities.CopyTo(quantities, 0);

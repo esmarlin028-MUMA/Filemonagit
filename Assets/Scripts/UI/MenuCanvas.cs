@@ -12,7 +12,6 @@ internal sealed class MenuCanvas : IDisposable
     private RectTransform viewport, content;
     private Rect visibleArea;
     private bool inList;
-    private readonly Font font;
     private readonly MenuIcons icons = new();
     private readonly List<Image> images = new();
     private readonly List<Text> labels = new();
@@ -43,7 +42,6 @@ internal sealed class MenuCanvas : IDisposable
         page = (RectTransform)new GameObject("Diario", typeof(RectTransform)).transform;
         page.SetParent(root, false);
         page.sizeDelta = new Vector2(1000, 584);
-        font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         paper = Frame(true);
         tab = Frame(false);
         landscape = Meadow();
@@ -154,6 +152,7 @@ internal sealed class MenuCanvas : IDisposable
         var parent = inList ? content : page;
         if (rect.parent != parent) rect.SetParent(parent, false);
         rect.SetAsLastSibling();
+        rect.localScale = Vector3.one;
         rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0, 1);
         rect.anchoredPosition = new Vector2(x, -y);
         rect.sizeDelta = new Vector2(w, h);
@@ -171,14 +170,14 @@ internal sealed class MenuCanvas : IDisposable
 
     public void Card(int x, int y, int w, int h) => Box(x, y, w, h, Color.white, paper);
     public Image Tint(int x, int y, int w, int h, Color color) => Box(x, y, w, h, color, tab);
-    public void Icon(Kind kind, int x, int y, int size) =>
+    public Image Icon(Kind kind, int x, int y, int size) =>
         Box(x, y, size, size, Color.white, icons.Get(kind));
 
-    public void Label(string value, int x, int y, int width, int height, int size,
+    public Text Label(string value, int x, int y, int width, int height, int size,
         Color color, TextAnchor align = TextAnchor.MiddleLeft, bool bold = false)
     {
         var t = Place(labels, ref labelCount, x, y, width, height);
-        t.font = font;
+        t.font = GameFont.Main;
         t.fontSize = size;
         t.fontStyle = bold ? FontStyle.Bold : FontStyle.Normal;
         t.color = color;
@@ -188,6 +187,7 @@ internal sealed class MenuCanvas : IDisposable
         t.resizeTextMinSize = Math.Min(15, size);
         t.resizeTextMaxSize = size;
         t.text = value;
+        return t;
     }
 
     public void Bouquet(int x, int y)

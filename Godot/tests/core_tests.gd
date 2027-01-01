@@ -10,6 +10,8 @@ static func run() -> bool:
 		return false
 	if not _test_anxiety():
 		return false
+	if not _test_seed_sources():
+		return false
 	return true
 
 
@@ -100,6 +102,11 @@ static func _test_clock() -> bool:
 	clock.advance(2 * FarmClock.MINUTES_PER_DAY + 61)
 	assert(clock.day == 4 and clock.hour == 1 and clock.minute == 1)
 	assert(times.back() == clock.total_minutes)
+	clock.advance(FarmClock.MAX_MINUTES - clock.total_minutes)
+	clock.advance(1)
+	var late_tree := TreePlot.new(clock.total_minutes)
+	assert(not late_tree.has_fruit(clock.total_minutes))
+	assert(late_tree.minutes_to_fruit(clock.total_minutes) == FarmClock.MINUTES_PER_DAY)
 	return true
 
 
@@ -114,4 +121,41 @@ static func _test_anxiety() -> bool:
 	stats.anxiety = 101
 	stats.anxiety -= 150
 	assert(stats.anxiety == 0 and levels == [25, 100, 0])
+	return true
+
+
+## Comprueba que la tienda y los alicates alimentan la misma siembra.
+static func _test_seed_sources() -> bool:
+	var bag := FarmInventory.new({&"shovel": 1, &"pliers": 1, &"coins": ShopSeedService.SEED_PRICE})
+	var clock := FarmClock.new()
+	var grid := PlotGrid.new(Vector2i(4, 1))
+	var shovel := ShovelSystem.new(grid, bag)
+	var trees := TreeSystem.new(grid, bag, clock)
+	var shop := ShopSeedService.new(bag)
+	var first := Vector2i.ZERO
+	assert(bag.equip(&"shovel"))
+	for x in 4:
+		assert(shovel.till(Vector2i(x, 0)))
+	assert(not trees.plant(first))
+	assert(shop.buy() and not bag.has(&"coins"))
+	assert(trees.plant(first) and not bag.has(&"seed"))
+	var tree: TreePlot = trees.trees[first]
+	assert(tree.stage(clock.total_minutes) == TreePlot.Stage.SEED)
+	clock.advance(180)
+	assert(tree.stage(clock.total_minutes) == TreePlot.Stage.SPROUT)
+	clock.advance(360)
+	assert(tree.stage(clock.total_minutes) == TreePlot.Stage.YOUNG)
+	clock.advance(899)
+	assert(tree.minutes_to_fruit(clock.total_minutes) == 1 and not trees.harvest(first))
+	clock.advance(1)
+	assert(tree.stage(clock.total_minutes) == TreePlot.Stage.MATURE and trees.harvest(first))
+	assert(tree.minutes_to_fruit(clock.total_minutes) == 1440)
+	assert(not trees.plant(Vector2i.RIGHT, &"fruit") and not trees.plant(Vector2i.RIGHT))
+	assert(bag.count(&"fruit") == 1 and bag.equip(&"pliers"))
+	var attempt := SeedExtractionRound.new()
+	assert(attempt.start(bag, 0))
+	attempt.track_contact(SeedExtractionRound.GOAL, true)
+	assert(not bag.has(&"fruit") and bag.count(&"seed") == 2)
+	assert(trees.plant(Vector2i.RIGHT) and trees.plant(Vector2i(2, 0)))
+	assert(not trees.plant(Vector2i(3, 0)) and not bag.has(&"seed"))
 	return true

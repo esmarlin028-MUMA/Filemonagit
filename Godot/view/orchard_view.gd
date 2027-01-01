@@ -7,6 +7,8 @@ const LAND := preload("res://art/Campina.png")
 const WOODS := preload("res://art/Arboleda.png")
 const GARDEN := preload("res://art/Huerta.png")
 const APPLE := preload("res://art/Manzana.png")
+const SEED := preload("res://art/Manzana_01_Semilla.png")
+const SPROUT := preload("res://art/Manzana_02_Brote.png")
 const WALK := preload("res://art/Filomena_Walk.png")
 const TILE := 48
 const DIRS := [Vector2i.DOWN, Vector2i.UP, Vector2i.LEFT, Vector2i.RIGHT]
@@ -168,10 +170,18 @@ func _draw_player(at: Vector2) -> void:
 
 
 func _draw_tree(tree: TreePlot, at: Vector2, behind: bool) -> void:
+	# Las dos primeras etapas comparten el anclaje del tronco y quedan
+	# dentro de la parcela. Sólo la copa grande puede ocultar al personaje.
+	var stage := tree.stage(_clock.total_minutes)
+	var foot := at + Vector2(0, 10)
+	if stage == TreePlot.Stage.SEED or stage == TreePlot.Stage.SPROUT:
+		var sprite := SEED if stage == TreePlot.Stage.SEED else SPROUT
+		_shadow(foot, 8 if stage == TreePlot.Stage.SEED else 12)
+		draw_texture_rect(sprite, Rect2(foot - Vector2(32, 57), Vector2(64, 72)), false)
+		return
 	var growth := tree.growth(_clock.total_minutes)
 	var side := 30 + 18 * floori(growth * 5.0)
-	var tint := Color(1, 1, 1, 0.48) if behind else Color.WHITE
-	var foot := at + Vector2(0, 10)
+	var tint := Color(1, 1, 1, 0.48) if behind and side >= 66 else Color.WHITE
 	_shadow(foot, 5 + floori(21 * growth))
 	var rect := Rect2((foot - Vector2(side * 0.5, side * 0.94)).round(), Vector2(side, side))
 	draw_texture_rect_region(WOODS, rect, Rect2(0, 0, 627, 627), tint)
@@ -197,10 +207,12 @@ func _draw_structure(cell: Vector2i) -> void:
 			draw_texture_rect_region(GARDEN, Rect2(at + Vector2(-5, side * 19 - 12), Vector2(10, 17)),
 				Rect2(12, 80, 8, 32))
 		return
-	if above:
-		_vertical_rail(at, -24, 24)
-	if below:
-		_vertical_rail(at, 0, 24)
+	# En un cruce, mantener libre el hueco del portón horizontal abierto.
+	if not _buildings.is_open(cell):
+		if above:
+			_vertical_rail(at, -24, 24)
+		if below:
+			_vertical_rail(at, 0, 24)
 	if is_gate:
 		var source_x := 64 if _buildings.is_open(cell) else 0
 		draw_texture_rect_region(GARDEN, Rect2(at - Vector2(24, 22), Vector2(48, 30)),

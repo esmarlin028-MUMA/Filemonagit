@@ -22,11 +22,14 @@ public sealed class VisualCatalog : ScriptableObject
     [SerializeField] private Sprite[] seeds = Array.Empty<Sprite>();
     [SerializeField] private Sprite[] sprouts = Array.Empty<Sprite>();
     [SerializeField] private Sprite milk;
+    [SerializeField] private Sprite apple, appleTree;
     [SerializeField] private Sprite[] berta = Array.Empty<Sprite>(); // Reposo, parpadeo, paso izquierdo y derecho.
     [SerializeField] private Sprite[] udders = Array.Empty<Sprite>();
     [SerializeField] private Sprite milkReady;
 
     public Sprite MilkIcon => milk;
+    public Sprite AppleIcon => apple;
+    public Sprite AppleTree => appleTree;
     public Sprite BertaFrame(int index) => berta[index];
     public Sprite Udder(int index) => udders[index];
     public Sprite MilkReady => milkReady;

@@ -7,7 +7,7 @@ internal sealed class MenuIcons : System.IDisposable
     internal enum Kind
     {
         Heart, Bag, Hat, Calendar, Save, Load, Exit, Coin, Gloves, Basket,
-        Flower, Leaves, Bolt, Moon, Drop, Flame, Shovel
+        Flower, Leaves, Bolt, Moon, Drop, Flame, Shovel, Axe, Pliers, Wood, Seed
     }
 
     private const int Size = 16;
@@ -228,6 +228,74 @@ internal sealed class MenuIcons : System.IDisposable
             ".#ssnn#........." +
             ".#snn#.........." +
             ".####..........." +
+            "................",
+        Kind.Axe =>
+            ".........###...." +
+            "........#at#...." +
+            "......##act##..." +
+            ".....#ss#t#sw#.." +
+            ".....#ns#bsssw#." +
+            "......##snnssw#." +
+            ".......#nnnssw#." +
+            "......#at#nnsw#." +
+            ".....#at#.#ns#.." +
+            "....#at#..###..." +
+            "...#at#........." +
+            "..#at#.........." +
+            ".#at#..........." +
+            "#pr#............" +
+            "#rd#............" +
+            ".##.............",
+        Kind.Pliers =>
+            "....##....##...." +
+            "...#sw#..#ws#..." +
+            "...#ss#..#ss#..." +
+            "...#sn#..#ns#..." +
+            "...#sn####ns#..." +
+            "....#nssssn#...." +
+            ".....#nyan#....." +
+            ".....#nann#....." +
+            "....#rn##nr#...." +
+            "...#pr#..#rp#..." +
+            "...#rd#..#dr#..." +
+            "..#pr#....#rp#.." +
+            "..#rd#....#dr#.." +
+            "..#rd#....#dr#.." +
+            "...##......##..." +
+            "................",
+        Kind.Wood =>
+            "................" +
+            ".........####..." +
+            ".......##caat#.." +
+            "......#catbbat#." +
+            ".....#aabtttat#." +
+            "....#atbbaatbtt#" +
+            "...#####atbbtbt#" +
+            "..#ccccct#ttbtb#" +
+            ".#ctattca#tbtb#." +
+            ".#ctcctca#btb#.." +
+            ".#catccta#bb#..." +
+            ".#actttat#b#...." +
+            ".#tacccat##....." +
+            "..#taaat#......." +
+            "...#####........" +
+            "................",
+        Kind.Seed =>
+            "....##.##.##...." +
+            "...#wc#cw#cc#..." +
+            "....#cwccaa#...." +
+            ".....######....." +
+            "....#dprrrd##..." +
+            "....##dddd#dr#.." +
+            "...#wcccccc##..." +
+            "..#wgggwwcca#..." +
+            "..#wgmmgwgga#..." +
+            ".#wcwggggmmga#.." +
+            ".#wcwcwgggcaa#.." +
+            ".#ccwcwgwccaa#.." +
+            ".#acwcwgcccat#.." +
+            "..#acacccaat#..." +
+            "...#########...." +
             "................",
         Kind.Gloves =>
             "................" +

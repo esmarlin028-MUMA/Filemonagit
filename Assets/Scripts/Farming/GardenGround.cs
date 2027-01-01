@@ -15,6 +15,8 @@ internal sealed class GardenGround
     private readonly Dictionary<Vector2Int, TileBase> dug = new();
     private readonly List<Collider2D> overlaps = new(8);
     private float flashUntil;
+    internal Woodland Forest { get; } = new();
+    internal Transform Root => root;
 
     internal GardenGround(Transform map, TileBase soil, Sprite cursor, GardenFences fences)
     {
@@ -27,10 +29,14 @@ internal sealed class GardenGround
         // Indexar también copas, muros, orillas y portones abiertos. Las huellas
         // para caminar son intencionadamente menores que el dibujo de cada objeto.
         Physics2D.SyncTransforms();
+        var trunks = new HashSet<Collider2D>();
         foreach (var renderer in map.GetComponentsInChildren<SpriteRenderer>())
-            Reserve(renderer.bounds);
+        {
+            if (Forest.Register(renderer)) trunks.Add(renderer.GetComponent<Collider2D>());
+            else blocked.UnionWith(Cells(renderer.bounds));
+        }
         foreach (var obstacle in map.GetComponentsInChildren<Collider2D>())
-            Reserve(obstacle.bounds);
+            if (!trunks.Contains(obstacle)) blocked.UnionWith(Cells(obstacle.bounds));
 
         root = new GameObject("Bancales").transform;
         root.SetParent(map, false);
@@ -42,27 +48,35 @@ internal sealed class GardenGround
         preview.enabled = false;
     }
 
-    private void Reserve(Bounds bounds)
+    internal static IEnumerable<Vector2Int> Cells(Bounds bounds)
     {
         int right = Mathf.CeilToInt(bounds.max.x - .001f);
         int top = Mathf.CeilToInt(bounds.max.y - .001f);
         for (int y = Mathf.FloorToInt(bounds.min.y + .001f); y < top; y++)
         for (int x = Mathf.FloorToInt(bounds.min.x + .001f); x < right; x++)
-            blocked.Add(new Vector2Int(x, y));
+            yield return new Vector2Int(x, y);
     }
 
-    internal bool IsGrass(Vector2Int cell)
+    internal bool IsGrass(Vector2Int cell, HashSet<Vector2Int> cleared = null)
     {
         if (cell.x < 0 || cell.x >= CountrysideMap.Width || cell.y < 0 ||
-            cell.y >= CountrysideMap.Height - 2 || blocked.Contains(cell)) return false;
+            cell.y >= CountrysideMap.Height - 2 || blocked.Contains(cell) || Forest.Covers(cell, cleared)) return false;
         var tile = (Vector3Int)cell;
         return grass.HasTile(tile) && !roads.HasTile(tile) && (!fields.HasTile(tile) || dug.ContainsKey(cell));
+    }
+
+    internal bool IsAvailable(Vector2Int cell, CrowFlock flock)
+    {
+        if (!IsGrass(cell) || dug.ContainsKey(cell) || fences.HasPiece(cell) || flock.Occupies(cell))
+            return false;
+        return Physics2D.OverlapBox((Vector2)cell + Vector2.one * .5f, Vector2.one, 0,
+            default(ContactFilter2D), overlaps) == 0;
     }
 
     internal bool Preview(Vector2Int cell, CrowFlock flock, bool pressed)
     {
         Vector2 center = (Vector2)cell + Vector2.one * .5f;
-        bool valid = IsGrass(cell) && !dug.ContainsKey(cell) && !flock.Occupies(cell) && ClearOfObstacles(center);
+        bool valid = IsAvailable(cell, flock);
         if (pressed && !valid) flashUntil = Time.time + .22f;
         preview.enabled = true;
         preview.transform.position = center;
@@ -71,20 +85,9 @@ internal sealed class GardenGround
         return valid;
     }
 
-    private bool ClearOfObstacles(Vector2 center)
-    {
-        // El margen de contacto de Physics2D alcanza los bordes del bancal
-        // vecino. Esos tramos están dentro de su casilla y Enclose los une.
-        // Mantener la consulta de tamaño completo para los pies y demás objetos.
-        Physics2D.OverlapBox(center, Vector2.one, 0, default(ContactFilter2D), overlaps);
-        foreach (var obstacle in overlaps)
-            if (!obstacle.transform.IsChildOf(root)) return false;
-        return true;
-    }
-
     internal void HidePreview() => preview.enabled = false;
 
-    internal SpriteRenderer Till(Vector2Int cell, bool open)
+    internal SpriteRenderer Till(Vector2Int cell)
     {
         var tile = (Vector3Int)cell;
         dug.Add(cell, details.GetTile(tile));
@@ -93,7 +96,6 @@ internal sealed class GardenGround
         var bed = new GameObject("Bancal").transform;
         bed.SetParent(root, false);
         bed.position = tile;
-        fences.Enclose(cell, bed, open);
         var plant = new GameObject("Cultivo").AddComponent<SpriteRenderer>();
         plant.transform.SetParent(bed, false);
         plant.transform.localPosition = new Vector3(.5f, .105f, 0);
@@ -103,12 +105,9 @@ internal sealed class GardenGround
         return plant;
     }
 
-    internal bool GateOpen(Vector2Int cell) => fences.IsOpen(cell);
-
     internal void ResetBeds()
     {
         HidePreview();
-        fences.ForgetDugBeds();
         foreach (var entry in dug)
         {
             fields.SetTile((Vector3Int)entry.Key, null);

@@ -44,6 +44,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = is_active()
 	set_process(visible)
+	hidden.connect(abort)
 
 
 func start(inventory: FarmInventory, anxiety: int) -> bool:
@@ -53,6 +54,7 @@ func start(inventory: FarmInventory, anxiety: int) -> bool:
 	if not attempt.start(inventory, anxiety):
 		return false
 	_round = attempt
+	_round.requirements_lost.connect(abort)
 	show()
 	set_process(true)
 	queue_redraw()
@@ -66,6 +68,7 @@ func is_active() -> bool:
 func abort() -> void:
 	if not is_active():
 		return
+	_round.requirements_lost.disconnect(abort)
 	_round.abort()
 	_round = null
 	set_process(false)
@@ -77,13 +80,22 @@ func _exit_tree() -> void:
 	abort()
 
 
+func _dismiss(attempt: SeedExtractionRound) -> void:
+	# Un cierre pendiente de la ronda anterior no debe afectar a la nueva.
+	if _round == attempt:
+		abort()
+
+
 func _process(delta: float) -> void:
+	if not is_active() or not is_visible_in_tree():
+		abort()
+		return
 	var playing := _round.state == State.PLAYING
 	if Input.is_action_just_pressed(&"cancel_game") or (
 		not playing and Input.is_action_just_pressed(&"interact")
 	):
 		# El mundo sigue bloqueado este fotograma para no reutilizar Enter.
-		abort.call_deferred()
+		_dismiss.call_deferred(_round)
 		return
 	if playing:
 		_round.advance(delta, Input.is_action_pressed(&"extract_hold"))

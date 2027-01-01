@@ -17,7 +17,6 @@ public sealed class GameHud : MonoBehaviour
     private static readonly Color Ink = new Color32(50, 43, 66, 255);
     private static readonly Color Cream = new Color32(255, 248, 229, 250);
     private RectTransform root;
-    private Font font;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void Install()
@@ -204,7 +203,6 @@ public sealed class GameHud : MonoBehaviour
 
     private void Build()
     {
-        font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         root = Stretch(transform, "Filomena HUD");
         var card = Panel("Estado", new Vector2(0, 1), new Vector2(24, -24), new Vector2(420, 280));
         calendar = Label(card, "Capítulo", 12, 38, 25);
@@ -266,7 +264,7 @@ public sealed class GameHud : MonoBehaviour
     private Text MakeText(RectTransform rect, int size)
     {
         var text = rect.gameObject.AddComponent<Text>();
-        text.font = font;
+        text.font = GameFont.Main;
         text.fontSize = size;
         text.color = Ink;
         text.alignment = TextAnchor.MiddleCenter;

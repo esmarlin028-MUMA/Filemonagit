@@ -10,6 +10,12 @@ static func run() -> bool:
 		return false
 	if not _test_grace_and_cancel():
 		return false
+	if not _test_inventory_loss():
+		return false
+	if not _test_result_observers():
+		return false
+	if not _test_invalid_time():
+		return false
 	if not _test_scaling():
 		return false
 	if not _test_motion():
@@ -39,6 +45,7 @@ static func _test_requirements() -> bool:
 	# Sin espacio para las semillas tampoco se descuenta la fruta.
 	assert(attempt.state == State.CANCELLED)
 	assert(bag.count(&"fruit") == 1 and bag.count(&"seed") == FarmInventory.MAX_COUNT)
+	assert(bag.changed.get_connections().is_empty())
 	return true
 
 
@@ -81,6 +88,67 @@ static func _test_grace_and_cancel() -> bool:
 	retry.abort()
 	retry.track_contact(2.0, true)
 	assert(retry.state == State.CANCELLED and bag.count(&"fruit") == 1 and not bag.has(&"seed"))
+	assert(bag.changed.get_connections().is_empty())
+	return true
+
+
+static func _test_inventory_loss() -> bool:
+	for reason in [&"switch", &"pliers", &"fruit"]:
+		var bag := _bag()
+		var attempt := SeedExtractionRound.new()
+		var losses: Array[bool] = []
+		attempt.requirements_lost.connect(func() -> void: losses.append(true))
+		assert(attempt.start(bag, 0))
+		attempt.track_contact(9.9, true)
+		# Perder una fruta de dos o adquirir otra herramienta no impide continuar.
+		assert(bag.apply({&"fruit": -1, &"axe": 1}))
+		assert(attempt.state == State.PLAYING and losses.is_empty())
+		if reason == &"switch":
+			assert(bag.equip(&"axe"))
+		else:
+			assert(bag.apply({reason: -1}))
+		assert(attempt.state == State.CANCELLED and losses.size() == 1)
+		assert(bag.changed.get_connections().is_empty())
+		attempt.track_contact(1.0, true)
+		assert(bag.count(&"fruit") == (0 if reason == &"fruit" else 1))
+		assert(not bag.has(&"seed"))
+	return true
+
+
+static func _test_result_observers() -> bool:
+	for won in [false, true]:
+		var bag := _bag()
+		assert(bag.apply({&"fruit": -1}))
+		var attempt := SeedExtractionRound.new()
+		assert(attempt.start(bag, 0))
+		var expected := State.SUCCESS if won else State.FAILURE
+		var observed: Array[int] = []
+		var listener := func() -> void:
+			observed.append(attempt.state)
+			# Una llamada durante changed no puede cobrar dos veces ni cancelar.
+			attempt.track_contact(10.0, true)
+			attempt.abort()
+		bag.changed.connect(listener)
+		attempt.track_contact(10.0 if won else 3.0, won)
+		bag.changed.disconnect(listener)
+		assert(observed.size() == 1 and observed[0] == expected and attempt.state == expected)
+		assert(not bag.has(&"fruit") and bag.count(&"seed") == (2 if won else 0))
+		assert(bag.changed.get_connections().is_empty())
+	return true
+
+
+static func _test_invalid_time() -> bool:
+	var bag := _bag()
+	var attempt := SeedExtractionRound.new()
+	assert(attempt.start(bag, 100))
+	for seconds in [NAN, INF, -INF, 0.0, -1.0]:
+		attempt.advance(seconds, true)
+		attempt.track_contact(seconds, true)
+		attempt.track_contact(seconds, false)
+	assert(attempt.state == State.PLAYING and bag.count(&"fruit") == 2)
+	assert(attempt.indicator == 0.5 and attempt.band_center == 0.5)
+	assert(attempt.inside_seconds == 0.0 and attempt.outside_seconds == 0.0)
+	attempt.abort()
 	return true
 
 
@@ -105,6 +173,9 @@ static func _test_scaling() -> bool:
 	assert(slow.indicator > medium.indicator and medium.indicator > fast.indicator)
 	fast.advance(SeedExtractionRound.MAX_STEP, false)
 	assert(fast.indicator < medium.indicator)
+	for attempt in [slow, medium, fast, upper]:
+		attempt.abort()
+	assert(bag.changed.get_connections().is_empty())
 	return true
 
 

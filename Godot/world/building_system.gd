@@ -27,10 +27,11 @@ func place(cell: Vector2i, kind: StringName) -> bool:
 	if not COSTS.has(kind) or not _grid.occupy(cell):
 		return false
 	var cost: int = COSTS[kind]
+	structures[cell] = kind
 	if not _inventory.apply({&"wood": -cost}):
+		structures.erase(cell)
 		_grid.release(cell)
 		return false
-	structures[cell] = kind
 	changed.emit(cell)
 	return true
 
@@ -47,11 +48,13 @@ func demolish(cell: Vector2i) -> bool:
 	if kind == &"":
 		return false
 	# Se devuelve el 75 % del coste, redondeado hacia abajo por pieza.
-	var refund := floori(COSTS[kind] * 0.75)
-	structures.erase(cell)
-	if not _inventory.apply({&"wood": refund}):
-		structures[cell] = kind
+	var refund := {&"wood": floori(COSTS[kind] * 0.75)}
+	# Un portón abierto con Filomena dentro no se puede volver a ocupar.
+	# Validamos antes de liberarlo, sin emitir señales hasta completar el cambio.
+	if not _inventory.can_apply(refund):
 		return false
+	structures.erase(cell)
 	_grid.release(cell)
+	_inventory.apply(refund)
 	changed.emit(cell)
 	return true
