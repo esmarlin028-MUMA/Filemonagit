@@ -9,7 +9,7 @@ using Kind = MenuIcons.Kind;
 public sealed class JeepShopView : InteractionMenu
 {
     private enum ShopTab { Sell, Food, Seeds }
-    private const int RowHeight = 56, RecipeHeight = 142, GroupHeight = 32;
+    private const int RowHeight = 56, RecipeHeight = 174, GroupHeight = 32;
     private const int Top = 160, WindowHeight = 352, TrackX = 600;
     private static readonly Rect Window = new(20, Top, 570, WindowHeight);
     private static readonly Color Gold = Rgb(0xFFE3A9), Muted = Rgb(0xEDE6DC);
@@ -44,9 +44,10 @@ public sealed class JeepShopView : InteractionMenu
         tab = target;
         // Los índices de alimentos nunca se usan para consultar semillas.
         items.Clear();
-        if (!Seeds)
+        if (!Buying) bag.CollectStock(items);
+        else if (!Seeds)
             for (int i = 0; i < bag.ItemCount; i++)
-                if (!Buying || bag.BuyPrice(i) > 0) items.Add(i);
+                if (bag.BuyPrice(i) > 0) items.Add(i);
         row = column = 0;
         offset = 0;
         dragging = false;
@@ -87,6 +88,7 @@ public sealed class JeepShopView : InteractionMenu
             if (!Seeds) SetTab(ShopTab.Seeds);
             return;
         }
+        if (Rows == 0) return;
         float wheel = Mouse.current?.scroll.ReadValue().y ?? 0;
         if (wheel != 0) Scroll(offset - Mathf.Sign(wheel) * RowHeight);
         if (keys?.pageDownKey.wasPressedThisFrame == true) Scroll(offset + WindowHeight - RowHeight);
@@ -108,6 +110,7 @@ public sealed class JeepShopView : InteractionMenu
 
     private void Choose(int line, int action)
     {
+        if (line < 0 || line >= Rows) return;
         row = line;
         column = action;
         int amount = column == 1 ? 1 : 10;
@@ -134,6 +137,13 @@ public sealed class JeepShopView : InteractionMenu
         {
             feedback = bag.TradeError(item, amount, Buying) != null ? null :
                 Buying ? bag.Buy(item, amount) : bag.Sell(item, amount);
+            if (!Buying && bag.Quantity(item) == 0)
+            {
+                expanded[item] = false;
+                bag.CollectStock(items);
+                row = Mathf.Clamp(row, 0, Mathf.Max(0, Rows - 1));
+                column = 0;
+            }
         }
         Draw();
     }
@@ -145,6 +155,8 @@ public sealed class JeepShopView : InteractionMenu
             if (Kitchen.Required(recipe, item) > 0) return true;
         return false;
     }
+
+    private int Group(int item) => item < Kitchen.IngredientCount ? 0 : item < bag.MilkIndex ? 1 : 2;
 
     private void Scroll(float position)
     {
@@ -180,6 +192,19 @@ public sealed class JeepShopView : InteractionMenu
         Tab(ShopTab.Sell, "1    Vender");
         Tab(ShopTab.Food, "2    Comprar alimentos");
         Tab(ShopTab.Seeds, "3    Semillas");
+        if (Rows == 0)
+        {
+            range = offset = 0;
+            ui.Icon(Kind.Basket, 273, 204, 96);
+            ui.Label("Nada que vender", 36, 314, 570, 55, 32, Berry, MiddleCenter, true);
+            ui.Label("Trae tus cosechas, leche o platos preparados.", 36, 369, 570, 40, 21, Ink, MiddleCenter);
+            ui.Tint(20, 522, 602, 42, Mint);
+            ui.Label(feedback ?? "También puedes comprar alimentos y semillas.",
+                28, 522, 586, 42, 19, Sage, MiddleCenter, true);
+            ui.Label("2    Comprar alimentos        3    Semillas        Esc    Volver", 22, 566, 598, 36, 18, Ink, MiddleCenter);
+            ui.End();
+            return;
+        }
         ui.Tint(20, 120, 602, 36, Mint);
         ui.Label(Seeds ? "Semilla" : "Alimento", 40, 120, 208, 36, 20, Sage, MiddleLeft, true);
         ui.Label("Mochila", 265, 120, 92, 36, 18, Sage, MiddleCenter, true);
@@ -199,10 +224,14 @@ public sealed class JeepShopView : InteractionMenu
                 continue;
             }
             int i = items[line];
-            if (!Buying && (i == 0 || i == Kitchen.IngredientCount || i == bag.MilkIndex))
+            if (!Buying && (line == 0 || Group(i) != Group(items[line - 1])))
             {
-                var (icon, title) = i == 0 ? (Kind.Leaves, "De la huerta") :
-                    i == bag.MilkIndex ? (Kind.Drop, "De la granja") : (Kind.Flame, "De la cocina");
+                var (icon, title) = Group(i) switch
+                {
+                    0 => (Kind.Leaves, "De la huerta"),
+                    1 => (Kind.Flame, "De la cocina"),
+                    _ => (Kind.Drop, "De la granja")
+                };
                 ui.Icon(icon, 7, y + 3, 26);
                 ui.Label(title, 40, y, 135, GroupHeight, 17, Berry, MiddleLeft, true);
                 ui.Box(160, y + 16, 403, 2, Rgb(0xEBCBB6));
@@ -269,9 +298,9 @@ public sealed class JeepShopView : InteractionMenu
         bool selected = line == row;
         ui.Tint(0, y, 570, 52, selected && column == 0 ? Blush : Cream);
         ui.Label(marker, 4, y, 27, 52, 24, Berry, MiddleCenter, true);
-        ui.Box(32, y + 3, 46, 46, Color.white, icon);
+        ui.Box(32, y + 3, 46, 46, Color.white, icon).preserveAspect = true;
         ui.Label(label, 82, y, 156, 52, 19, Ink, MiddleLeft, true);
-        ui.Label($"× {count}", 238, y, 103, 52, 19, Sage, MiddleCenter, true);
+        ui.Label(count > 0 ? $"× {count}" : "–", 238, y, 103, 52, 19, Sage, MiddleCenter, true);
         ui.Button(0, y, 341, 52, () => Choose(line, 0));
         PriceButton(line, y, 1, 346, 1);
         PriceButton(line, y, 10, 459, 2);
@@ -301,22 +330,24 @@ public sealed class JeepShopView : InteractionMenu
         ui.Label(ready ? "Puedes prepararla" : "Faltan ingredientes", 356, y + 6, 202, 29,
             17, ready ? Sage : Ink, MiddleCenter, true);
         ui.Label(Kitchen.Description(recipe), 101, y + 37, 456, 28, 17, Ink);
-        int x = 37;
+        int slot = 0;
         for (int i = 0; i < Kitchen.IngredientCount; i++)
         {
             int need = Kitchen.Required(recipe, i);
             if (need == 0) continue;
+            int x = 37 + (slot % 2) * 258;
+            int top = y + 65 + (slot / 2) * 32;
+            slot++;
             int have = Kitchen.Available(i);
-            ui.Box(x, y + 66, 30, 30, Color.white, bag.ItemIcon(i));
-            ui.Label($"{bag.ItemName(i)}   {have}/{need}", x + 36, y + 65, 212, 32,
+            ui.Box(x, top + 1, 30, 30, Color.white, bag.ItemIcon(i)).preserveAspect = true;
+            ui.Label($"{bag.ItemName(i)}   {have}/{need}", x + 36, top, 212, 32,
                 17, have >= need ? Sage : Berry, MiddleLeft, true);
-            x += 255;
         }
-        ui.Icon(Kind.Bolt, 37, y + 103, 26);
-        ui.Label($"+{Kitchen.Energy(recipe)} energía", 66, y + 98, 123, 34, 17, Sage, MiddleLeft, true);
-        ui.Icon(Kind.Drop, 192, y + 103, 26);
-        ui.Label($"-{Kitchen.Relief(recipe)} ansiedad", 220, y + 98, 120, 34, 17, Sage, MiddleLeft, true);
-        ui.Icon(Kind.Heart, 347, y + 103, 26);
-        ui.Label($"Satisfacción {Kitchen.Satisfaction(recipe)}/100", 379, y + 98, 180, 34, 17, Berry, MiddleLeft, true);
+        ui.Icon(Kind.Bolt, 37, y + 135, 26);
+        ui.Label($"+{Kitchen.Energy(recipe)} energía", 66, y + 130, 123, 34, 17, Sage, MiddleLeft, true);
+        ui.Icon(Kind.Drop, 192, y + 135, 26);
+        ui.Label($"-{Kitchen.Relief(recipe)} ansiedad", 220, y + 130, 120, 34, 17, Sage, MiddleLeft, true);
+        ui.Icon(Kind.Heart, 347, y + 135, 26);
+        ui.Label($"Satisfacción base {Kitchen.Satisfaction(recipe)}", 379, y + 130, 180, 34, 17, Berry, MiddleLeft, true);
     }
 }

@@ -31,25 +31,21 @@ public sealed class CharacterMenu : MonoBehaviour
     private InputAction toggle, confirm;
     private Page page;
     private bool inside, hasSave;
-    private int row, firstRow;
-    private const int VisibleRows = 6;
+    private int row;
+    private const int Columns = 5, PageSize = 2 * Columns;
+    private readonly System.Collections.Generic.List<int> stock = new();
+    private bool BrowsingStock => page is Page.Items or Page.Seeds;
     private int lastHour = -1;
     private bool lastDirty, lastNear, lastEnded;
     private float previousSpeed;
     private string message, lastPrompt;
     private int Rows => page switch
     {
-        Page.Items => bag.ItemCount,
+        Page.Items or Page.Seeds => stock.Count,
         Page.Gear => bag.EquipmentCount,
-        Page.Seeds when bag.ItemCount > 0 => PlayerInventory.SeedKinds,
         Page.Visits when bag.Map => 4,
         _ => 0
     };
-    // La manzana se muestra junto a los cultivos sin cambiar el orden de los platos.
-    private int ProduceRows => bag.Kitchen.IngredientCount + 1;
-    private int FoodIndex(int line) => line == ProduceRows - 1 ? bag.AppleIndex :
-        line >= ProduceRows ? line - 1 : line;
-
     private void Awake()
     {
         player = GetComponent<PlayerController2D>();
@@ -93,10 +89,10 @@ public sealed class CharacterMenu : MonoBehaviour
             return;
         }
         if (active != this) return;
-        if ((page is Page.Seeds or Page.Items) && Rows > 0 && Mouse.current is { } mouse)
+        if (BrowsingStock && Rows > PageSize && Mouse.current is { } mouse)
         {
             float scroll = mouse.scroll.ReadValue().y;
-            if (scroll != 0) { MoveList(scroll > 0 ? -1 : 1); return; }
+            if (scroll != 0) { ChangePage(scroll > 0 ? -1 : 1); return; }
         }
         if (keys != null)
         {
@@ -109,17 +105,18 @@ public sealed class CharacterMenu : MonoBehaviour
             bool down = keys.downArrowKey.wasPressedThisFrame || keys.sKey.wasPressedThisFrame;
             bool left = keys.leftArrowKey.wasPressedThisFrame || keys.aKey.wasPressedThisFrame;
             bool right = keys.rightArrowKey.wasPressedThisFrame || keys.dKey.wasPressedThisFrame;
-            if (inside && page == Page.Items)
+            if (inside && BrowsingStock && (up || down || left || right))
             {
-                int split = ProduceRows;
-                if (right && row < split || left && row >= split)
-                {
-                    row = right ? Mathf.Min(row - firstRow + split, Rows - 1) :
-                        Mathf.Min(firstRow + row - split, split - 1);
-                    message = null;
-                    Draw();
-                    return;
-                }
+                if (left && row == 0) { Back(); return; }
+                int step = up ? -Columns : down ? Columns : left ? -1 : 1;
+                int next = row + step;
+                if (next < 0) next = Rows - 1;
+                else if (next >= Rows)
+                    next = down && row / Columns < (Rows - 1) / Columns ? Rows - 1 : 0;
+                row = next;
+                message = null;
+                Draw();
+                return;
             }
             if (inside && Rows == 0 && (up || down || left || right))
             {
@@ -238,7 +235,7 @@ public sealed class CharacterMenu : MonoBehaviour
     {
         page = next;
         inside = false;
-        row = firstRow = 0;
+        row = 0;
         message = null;
         Draw();
     }
@@ -259,10 +256,10 @@ public sealed class CharacterMenu : MonoBehaviour
             row = 0;
             message = null;
         }
-        else if (page == Page.Seeds) return;
+        else if (page == Page.Seeds) { Back(); return; }
         else if (game.HasEnded && Rows > 0) message = "La historia terminó.";
         else if (page == Page.Visits) Visit();
-        else if (page == Page.Items) message = bag.UseItem(FoodIndex(row));
+        else if (page == Page.Items) message = bag.UseItem(stock[row]);
         else if (page == Page.Gear) message = bag.ToggleEquipment(row);
         else if (row == 0) { Back(); return; }
         else
@@ -297,6 +294,12 @@ public sealed class CharacterMenu : MonoBehaviour
 
     private void Draw()
     {
+        if (BrowsingStock)
+        {
+            bag.CollectStock(stock, page == Page.Seeds);
+            row = Mathf.Clamp(row, 0, Mathf.Max(0, Rows - 1));
+            if (Rows == 0) inside = false;
+        }
         ui.Begin(true);
         ui.Card(0, 0, 278, 440);
         ui.Label("Menú", 65, 19, 148, 52, 30, Berry, MiddleCenter, true);
@@ -314,14 +317,19 @@ public sealed class CharacterMenu : MonoBehaviour
         }
 
         ui.Card(0, 450, 278, 80);
-        ui.Icon(Kind.Coin, 24, 458, 32);
-        ui.Label($"{game.Money} monedas", 62, 458, 192, 32, 20, Ink, MiddleRight, true);
-        ui.Icon(Kind.Wood, 24, 490, 32);
-        ui.Label($"Madera × {bag.Wood}", 62, 490, 192, 32, 20, Ink, MiddleRight, true);
+        int coinsY = bag.Wood > 0 ? 458 : 474;
+        ui.Icon(Kind.Coin, 24, coinsY, 32);
+        ui.Label($"{game.Money} monedas", 62, coinsY, 192, 32, 20, Ink, MiddleRight, true);
+        if (bag.Wood > 0)
+        {
+            ui.Icon(Kind.Wood, 24, 490, 32);
+            ui.Label($"Madera × {bag.Wood}", 62, 490, 192, 32, 20, Ink, MiddleRight, true);
+        }
         ui.Card(294, 0, 706, 530);
         ui.Banner(game.Clock);
         ui.Label(Titles[(int)page], 332, 158, 320, 44, 28, Berry, MiddleLeft, true);
-        ui.Label($"Capítulo {game.CurrentChapter} de {(int)TimeManager.Month.Noviembre}",
+        if (BrowsingStock && Rows > PageSize) PageControls();
+        else ui.Label($"Capítulo {game.CurrentChapter} de {(int)TimeManager.Month.Noviembre}",
             658, 158, 304, 44, 20, Sage, MiddleRight, true);
         ui.Box(332, 204, 630, 3, Rgb(0xEBCBB6));
 
@@ -330,14 +338,15 @@ public sealed class CharacterMenu : MonoBehaviour
             case Page.Status: Status(); break;
             case Page.Calendar: Calendar(); break;
             case Page.Visits: Visits(); break;
-            case Page.Seeds: SeedStock(); break;
-            case Page.Items:
-            case Page.Gear: Inventory(); break;
+            case Page.Seeds:
+            case Page.Items: DrawStock(); break;
+            case Page.Gear: Equipment(); break;
             default: FileActions(); break;
         }
         string command = !inside ? "Elegir" : page switch
         {
-            Page.Items => FoodIndex(row) == bag.MilkIndex ? "Beber" : "Comer",
+            Page.Items => stock[row] == bag.MilkIndex ? "Beber" : "Comer",
+            Page.Seeds => "Volver",
             Page.Gear => bag.IsEquipped(row) ? "Quitar" : "Equipar",
             _ => "Confirmar"
         };
@@ -461,96 +470,99 @@ public sealed class CharacterMenu : MonoBehaviour
         ui.Label(message ?? hint, 338, 445, 618, 58, 20, Ink, MiddleCenter);
     }
 
-    private void MoveList(int step)
+    private void ChangePage(int step)
     {
-        int count = page == Page.Seeds ? Rows : ProduceRows;
-        firstRow = Mathf.Clamp(firstRow + step, 0, Mathf.Max(0, count - VisibleRows));
-        row = firstRow;
+        int pages = (Rows + PageSize - 1) / PageSize;
+        int target = (row / PageSize + step + pages) % pages;
+        row = Mathf.Min(target * PageSize + row % PageSize, Rows - 1);
         inside = true;
         message = null;
         Draw();
     }
 
-    private void ListNavigation(int count)
+    private void PageControls()
     {
-        if (row < count)
-            firstRow = Mathf.Clamp(firstRow, row - VisibleRows + 1, row);
-        int x = page == Page.Seeds ? 828 : 491;
-        ui.Label($"<   {firstRow + 1}–{Mathf.Min(firstRow + VisibleRows, count)} / {count}   >",
-            x, 208, 146, 32, 18, Berry, MiddleCenter, true);
-        ui.Button(x, 208, 73, 32, () => MoveList(-VisibleRows));
-        ui.Button(x + 73, 208, 73, 32, () => MoveList(VisibleRows));
+        int pages = (Rows + PageSize - 1) / PageSize;
+        ui.Label($"{row / PageSize + 1} / {pages}", 838, 158, 72, 44, 20, Sage, MiddleCenter, true);
+        foreach (int direction in new[] { -1, 1 })
+        {
+            int x = direction < 0 ? 784 : 916;
+            ui.Tint(x, 162, 46, 36, Mint);
+            ui.Label(direction < 0 ? "<" : ">", x, 162, 46, 36, 22, Sage, MiddleCenter, true);
+            ui.Button(x, 162, 46, 36, () => ChangePage(direction));
+        }
     }
 
-    private void SeedStock()
+    private void DrawStock()
     {
-        if (bag.ItemCount == 0)
-        {
-            ui.Label("Aquí no hay semillas.", 332, 290, 630, 75, 24, Ink, MiddleCenter);
-            return;
-        }
-        ui.Label("Cultivo", 382, 210, 215, 30, 19, Sage, MiddleLeft, true);
-        ui.Label("Mochila", 610, 210, 132, 30, 19, Sage, MiddleCenter, true);
-        ListNavigation(Rows);
-        for (int kind = firstRow; kind < Mathf.Min(firstRow + VisibleRows, Rows); kind++)
-        {
-            int y = 241 + (kind - firstRow) * 34;
-            if (inside && row == kind) ui.Tint(328, y, 638, 33, Blush);
-            else if (kind % 2 == 0) ui.Tint(328, y, 638, 33, Cream);
-            ui.Box(339, y, 32, 32, Color.white, bag.SeedIcon(kind));
-            ui.Label(bag.SeedName(kind), 382, y, 215, 33, 19, Ink, MiddleLeft, true);
-            int count = bag.SeedCount(kind);
-            ui.Label($"× {count}", 610, y, 132, 33, 19, count > 0 ? Sage : Berry, MiddleCenter, true);
-            ui.Label(SeedMenu.GrowthTime(kind), 755, y, 188, 33, 19, Sage, MiddleRight);
-        }
-        ui.Tint(328, 450, 638, 54, Mint);
-        ui.Label($"Enter en una parcela vacía para sembrar. El jeep vende semillas a {PlayerInventory.SeedPrice} monedas.",
-            341, 450, 612, 54, 18, Sage, MiddleCenter, true);
-    }
-
-    private void Inventory()
-    {
-        bool gear = page == Page.Gear;
+        bool seeds = page == Page.Seeds;
         if (Rows == 0)
         {
-            string empty = gear ? "No llevas equipo aquí." :
-                kitchen && kitchen.CarriedItem != null ? $"{kitchen.CarriedItem}   × 1" : "Tu mochila está vacía.";
-            ui.Label(empty, 332, 290, 630, 75, 24, Ink, MiddleCenter);
+            ui.Icon(seeds ? Kind.Seed : Kind.Bag, 605, 248, 84);
+            string title = seeds ? "No llevas semillas" :
+                kitchen && kitchen.CarriedItem != null ? $"{kitchen.CarriedItem}   × 1" : "Tu mochila está vacía";
+            ui.Label(title, 344, 347, 606, 48, 30, Berry, MiddleCenter, true);
+            ui.Label(message ?? (seeds ? "Encuéntralas en el jeep o extráelas con los alicates." :
+                "Aquí aparecerán tus cosechas, la leche y los platos que prepares."),
+                344, 398, 606, 56, 21, Sage, MiddleCenter);
             return;
         }
-        int split = ProduceRows;
-        if (!gear)
+
+        int start = row / PageSize * PageSize;
+        for (int i = start; i < Mathf.Min(start + PageSize, Rows); i++)
         {
-            ListNavigation(split);
-            ui.Label("Cultivos y fruta", 339, 210, 150, 30, 19, Sage, MiddleLeft, true);
-            ui.Label("Platos y leche", 662, 210, 292, 30, 19, Sage, MiddleLeft, true);
-            ui.Box(646, 215, 2, 209, Rgb(0xEBCBB6));
+            int index = i, id = stock[i];
+            int x = 328 + i % Columns * 129, y = 219 + (i - start) / Columns * 96;
+            bool selected = row == i;
+            int count = seeds ? bag.SeedCount(id) : bag.Quantity(id);
+            string name = seeds ? bag.SeedName(id) : bag.ItemName(id);
+            var sprite = seeds ? bag.SeedIcon(id) : bag.ItemIcon(id);
+            ui.Tint(x, y, 122, 89, selected ? Blush : Cream);
+            ui.Box(x + 29, y + 1, 64, 64, Color.white, sprite).preserveAspect = true;
+            string amount = $"×{count}";
+            int width = Mathf.Clamp(10 + amount.Length * 9, 32, 106);
+            ui.Tint(x + 118 - width, y + 4, width, 23, selected ? Berry : Sage);
+            ui.Label(amount, x + 118 - width, y + 4, width, 23, 17, Cream, MiddleCenter, true);
+            ui.Label(name, x + 4, y + 57, 114, 30, 18, selected ? Berry : Ink, MiddleCenter, true);
+            ui.Button(x, y, 122, 89, () =>
+            {
+                if (!seeds && inside && row == index) { Accept(); return; }
+                inside = true;
+                row = index;
+                message = null;
+                Draw();
+            });
+        }
+
+        int item = stock[row];
+        ui.Tint(328, 414, 638, 90, Mint);
+        ui.Box(337, 423, 72, 72, Color.white, seeds ? bag.SeedIcon(item) : bag.ItemIcon(item)).preserveAspect = true;
+        ui.Label(seeds ? bag.SeedName(item) : bag.ItemName(item), 420, 421, 394, 34, 24, Ink, MiddleLeft, true);
+        string hint = seeds ? $"Crece en {SeedMenu.GrowthTime(item)}. Usa Enter en una parcela vacía." :
+            bag.ItemDescription(item);
+        ui.Label(message ?? hint, 420, 455, seeds ? 524 : 395, 42, 18, Sage, MiddleLeft);
+        if (seeds || game.HasEnded) return;
+        ui.Tint(824, 436, 126, 46, Cream);
+        ui.Label(item == bag.MilkIndex ? "Beber" : "Comer", 824, 436, 126, 46, 22, Berry, MiddleCenter, true);
+        ui.Button(824, 436, 126, 46, () => { inside = true; Accept(); });
+    }
+
+    private void Equipment()
+    {
+        if (Rows == 0)
+        {
+            ui.Label("No llevas equipo aquí.", 332, 290, 630, 75, 24, Ink, MiddleCenter);
+            return;
         }
         for (int i = 0; i < Rows; i++)
         {
-            int index = i;
-            bool right = !gear && i >= split;
-            int x = right ? 652 : 328;
-            int line = right ? i - split : i - firstRow;
-            if (!gear && (line < 0 || line >= VisibleRows)) continue;
-            int y = gear ? 212 + i * 44 : 241 + line * 32;
-            int h = gear ? 42 : 31, w = gear ? 638 : 314;
-            if (i == row && inside) ui.Tint(x, y, w, h, Blush);
-            else if (line % 2 == 0) ui.Tint(x, y, w, h, Cream);
-            if (gear)
-            {
-                ui.Icon(GearIcons[i], 344, y + 5, 32);
-                ui.Label(bag.EquipmentName(i), 388, y, 340, h, 21, Ink, MiddleLeft, true);
-                ui.Label(bag.IsEquipped(i) ? "Equipado" : "Sin equipar", 749, y, 193, h, 19, Sage, MiddleRight, true);
-            }
-            else
-            {
-                int item = FoodIndex(i);
-                ui.Box(x + 5, y, 32, 32, Color.white, bag.ItemIcon(item));
-                ui.Label(bag.ItemName(item), x + 41, y, 169, h, 19, Ink, MiddleLeft, i == row && inside);
-                ui.Label($"× {bag.Quantity(item)}", x + 212, y, 94, h, 18, Sage, MiddleRight, true);
-            }
-            ui.Button(x, y, w, h, () =>
+            int index = i, y = 212 + i * 44;
+            if (i == row && inside) ui.Tint(328, y, 638, 42, Blush);
+            else if (i % 2 == 0) ui.Tint(328, y, 638, 42, Cream);
+            ui.Icon(GearIcons[i], 344, y + 5, 32);
+            ui.Label(bag.EquipmentName(i), 388, y, 340, 42, 21, Ink, MiddleLeft, true);
+            ui.Label(bag.IsEquipped(i) ? "Equipado" : "Sin equipar", 749, y, 193, 42, 19, Sage, MiddleRight, true);
+            ui.Button(328, y, 638, 42, () =>
             {
                 if (inside && row == index) { Accept(); return; }
                 inside = true;
@@ -559,11 +571,9 @@ public sealed class CharacterMenu : MonoBehaviour
                 Draw();
             });
         }
-        string hint = gear ? (inside ? bag.EquipmentDescription(row) : "Elige el equipo que quieres llevar.") :
-            inside ? bag.ItemDescription(FoodIndex(row)) : "Elige algo para comer o beber.";
+        string hint = inside ? bag.EquipmentDescription(row) : "Elige el equipo que quieres llevar.";
         ui.Tint(328, 439, 638, 60, Mint);
-        string details = gear && message != null ? $"{message}   ·   {hint}" : message ?? hint;
-        ui.Label(details, 341, 439, 612, 60, 20, Sage, MiddleCenter, true);
+        ui.Label(message == null ? hint : $"{message}   ·   {hint}", 341, 439, 612, 60, 20, Sage, MiddleCenter, true);
     }
 
     private void FileActions()

@@ -78,6 +78,18 @@ public sealed partial class PlayerInventory : MonoBehaviour
     internal int Anxiety => game.Stats.Anxiety;
     public int ItemCount => plots.Count > 0 ? AppleIndex + 1 : 0;
     public int EquipmentCount => plots.Count > 0 ? Gear.Length : 0;
+
+    // Las vistas conservan los índices de los artículos, nunca el número de la fila filtrada.
+    internal void CollectStock(List<int> result, bool seeds = false)
+    {
+        result.Clear();
+        if (ItemCount == 0) return;
+        int length = seeds ? SeedKinds : ItemCount;
+        for (int id = 0; id < length; id++)
+            if ((seeds ? SeedCount(id) : Quantity(id)) > 0)
+                result.Add(id);
+    }
+
     public int Quantity(int index) => index < CropData.ItemCount ? quantities[index] :
         index == AppleIndex ? Apples : index == MilkIndex ? MilkCount : Kitchen.DishCount(index - CropData.ItemCount);
     public string ItemName(int index) => index < CropData.ItemCount ? CropData.NameFor(index) :
@@ -95,8 +107,11 @@ public sealed partial class PlayerInventory : MonoBehaviour
     {
         string benefit = $"+{Energy(index)} energía";
         if (IsDish(index)) benefit += $"   ·   -{Kitchen.Relief(index - CropData.ItemCount)} ansiedad";
-        if (index < CropData.ItemCount && silver[index] + gold[index] > 0)
-            benefit += $" · Plata {silver[index]} · Oro {gold[index]} (total)";
+        if (index < CropData.ItemCount)
+        {
+            if (silver[index] > 0) benefit += $" · Plata ×{silver[index]}";
+            if (gold[index] > 0) benefit += $" · Oro ×{gold[index]}";
+        }
         return $"{benefit}   ·   El jeep paga {Price(index)} monedas.";
     }
     public string EquipmentName(int index) => Gear[index].name;

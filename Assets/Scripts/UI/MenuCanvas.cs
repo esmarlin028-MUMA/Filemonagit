@@ -55,7 +55,7 @@ internal sealed class MenuCanvas : IDisposable
     {
         labelCount = imageCount = 0;
         controls.Clear();
-        if (viewport && !open) viewport.gameObject.SetActive(false);
+        if (viewport) viewport.gameObject.SetActive(false);
         if (!open) return;
         var shade = Box(0, 0, 0, 0, new Color32(38, 24, 51, 158));
         shade.raycastTarget = true;
@@ -162,6 +162,8 @@ internal sealed class MenuCanvas : IDisposable
     public Image Box(float x, float y, float w, float h, Color color, Sprite sprite = null)
     {
         var image = Place(images, ref imageCount, x, y, w, h);
+        // Una imagen reutilizada de un icono puede volver a ser un fondo.
+        image.preserveAspect = false;
         image.sprite = sprite;
         image.type = sprite && sprite.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
         image.color = color;

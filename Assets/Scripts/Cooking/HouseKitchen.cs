@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 // La despensa y el plato en preparación pertenecen a la partida, no al panel
 // de una estación. Cerrar un minijuego no gasta ingredientes de nuevo.
@@ -19,19 +20,67 @@ public sealed class HouseKitchen
         public int recipeId; // 0 = sin plato. El orden de las recetas se conserva al guardar.
     }
 
-    // Cantidades en el orden de PlayerInventory: tomate, zanahoria, berenjena, repollo, fresa.
+    // El índice identifica al plato en las partidas guardadas. Añadir siempre al final.
+    private const int OriginalRecipeCount = 4;
     private static readonly (string name, int energy, int relief, int satisfaction, int price,
-        string description, int[] amounts)[] Recipes =
+        string description, int[] items)[] Recipes =
     {
         ("Tomate asado", 18, 5, 45, 11,
-            "Tomate jugoso con los bordes dorados al horno.", new[] { 1, 0, 0, 0, 0 }),
+            "Tomate jugoso con los bordes dorados al horno.", Items("tomato")),
         ("Tarta de fresa", 16, 8, 55, 16,
-            "Una tarta crujiente con fresas recién cortadas.", new[] { 0, 0, 0, 0, 1 }),
+            "Una tarta crujiente con fresas recién cortadas.", Items("Fresa")),
         ("Berenjena rellena", 34, 10, 75, 24,
-            "Berenjena tierna con un relleno de tomate asado.", new[] { 1, 0, 1, 0, 0 }),
+            "Berenjena tierna con un relleno de tomate asado.", Items("eggplant", "tomato")),
         ("Rollitos de huerta", 38, 12, 90, 28,
-            "Hojas de repollo que envuelven tiras de zanahoria.", new[] { 0, 1, 0, 1, 0 })
+            "Hojas de repollo que envuelven tiras de zanahoria.", Items("Repollo", "carrot")),
+        ("Moro de guandules", 36, 9, 68, 30,
+            "Arroz suelto con guandules tiernos y cilantro fresco.", Items("rice", "pigeon_pea", "cilantro")),
+        ("Chenchén con habichuelas", 38, 10, 70, 32,
+            "Maíz partido con habichuelas cremosas y pimiento asado.", Items("corn", "beans", "pepper")),
+        ("Pastelón de plátano", 44, 12, 82, 42,
+            "Capas de plátano dorado con habichuelas, cebolla y ajo.", Items("plantain", "beans", "onion", "garlic")),
+        ("Yuca al mojo", 30, 8, 60, 29,
+            "Yuca suave bañada en mojo de ajo y limón.", Items("cassava", "garlic", "lemon")),
+        ("Crema de calabaza", 32, 11, 64, 30,
+            "Calabaza y papa trituradas con cebolla dorada.", Items("pumpkin", "potato", "onion")),
+        ("Lentejas guisadas", 38, 9, 72, 33,
+            "Lentejas a fuego lento con trocitos de zanahoria y tomate.", Items("lentil", "carrot", "tomato")),
+        ("Remolacha asada", 30, 14, 76, 39,
+            "Remolacha tibia sobre lechuga y pepino con un toque de limón.", Items("beet", "lettuce", "cucumber", "lemon")),
+        ("Aguacate relleno", 40, 13, 78, 43,
+            "Aguacate cremoso con arroz, tomate y hojas de cilantro.", Items("avocado", "rice", "tomato", "cilantro")),
+        ("Batata en almíbar", 24, 9, 56, 20,
+            "Rodajas de batata glaseadas con miel de caña.", Items("sweet_potato", "sugarcane")),
+        ("Bizcocho de café", 33, 8, 69, 32,
+            "Bizcocho de maíz con café tostado y caramelo de caña.", Items("coffee", "sugarcane", "corn")),
+        ("Dulce de moras", 22, 14, 63, 29,
+            "Moras en almíbar de caña con hojas de menta.", Items("blackberry", "mint", "sugarcane")),
+        ("Pan de maíz y limón", 30, 10, 66, 31,
+            "Pan de maíz dorado con ralladura de limón y azúcar de caña.", Items("corn", "lemon", "sugarcane"))
     };
+
+    // Una unidad por ingrediente. Solo repollo y fresa carecen de ID oficial.
+    private static int[] Items(params string[] crops)
+    {
+        var items = new int[crops.Length];
+        for (int i = 0; i < crops.Length; i++)
+        {
+            int item = 0;
+            while (item < CropData.ItemCount && (CropData.IdFor(item) ?? CropData.NameFor(item)) != crops[i])
+                item++;
+            if (item == CropData.ItemCount || Array.IndexOf(items, item, 0, i) >= 0)
+                throw new InvalidOperationException($"Ingrediente desconocido o duplicado en el recetario: {crops[i]}.");
+            items[i] = item;
+        }
+        return items;
+    }
+
+    private static readonly int[] GroupCounts = Array.ConvertAll(Recipes, recipe =>
+    {
+        var groups = new HashSet<CropGroup>();
+        foreach (int item in recipe.items) groups.Add(CropData.GroupFor(item));
+        return groups.Count;
+    });
 
     private readonly GameManager game;
     private readonly int[] bag, stored, silver, gold;
@@ -51,7 +100,8 @@ public sealed class HouseKitchen
     public Phase CurrentPhase { get; private set; }
     public int ActiveRecipe { get; private set; } = -1;
     public int IngredientCount => bag.Length;
-    public int RecipeCount => Recipes.Length;
+    public static int TotalRecipes => Recipes.Length;
+    public int RecipeCount => TotalRecipes;
     public string RecipeName(int recipe) => Recipes[recipe].name;
     public string Description(int recipe) => Recipes[recipe].description;
     public int Price(int recipe) => Recipes[recipe].price;
@@ -59,10 +109,37 @@ public sealed class HouseKitchen
     public int DishCount(int recipe) => dishes[recipe];
     public int Energy(int recipe) => Recipes[recipe].energy;
     public int Relief(int recipe) => Recipes[recipe].relief;
-    public int Required(int recipe, int item) =>
-        item < Recipes[recipe].amounts.Length ? Recipes[recipe].amounts[item] : 0;
+    public IReadOnlyList<int> Ingredients(int recipe) => Recipes[recipe].items;
+    public int Required(int recipe, int item) => Array.IndexOf(Recipes[recipe].items, item) >= 0 ? 1 : 0;
     public int Stored(int item) => stored[item];
     public int Available(int item) => bag[item] + stored[item];
+    public float LastScore { get; private set; }
+    public CropQuality LastQuality { get; private set; }
+    public bool LastRepeated { get; private set; }
+    public int RepeatPenalty => ChapterData.RepeatPercent(game.Clock.CurrentMonth);
+    public bool Repeats(int recipe) =>
+        SatisfactionCalculator.IsRepeat(completedMonths[recipe], game.Clock.CurrentMonth);
+
+    // La mochila y el gabinete comparten calidades. Se usa la mejor unidad de
+    // cada ingrediente y se puntúa con la calidad más baja de esas unidades.
+    private CropQuality BestQuality(int item) =>
+        gold?[item] > 0 ? CropQuality.Oro : silver?[item] > 0 ? CropQuality.Plata : CropQuality.Normal;
+
+    public CropQuality PreviewQuality(int recipe)
+    {
+        if (recipe == ActiveRecipe) return batch.Quality;
+        var quality = CropQuality.Oro;
+        foreach (int item in Recipes[recipe].items)
+        {
+            var best = BestQuality(item);
+            if (best < quality) quality = best;
+        }
+        return quality;
+    }
+
+    public float PreviewScore(int recipe) =>
+        SatisfactionCalculator.Calculate(Satisfaction(recipe), PreviewQuality(recipe), GroupCounts[recipe],
+            recipe == ActiveRecipe && Seasoned, Repeats(recipe), game.Clock.CurrentMonth);
     internal int Frustration => game.Stats.Frustration;
     internal int ForbiddenStock => game.ForbiddenStock;
     internal int BreathsUsed => batch.BreathsUsed;
@@ -91,8 +168,8 @@ public sealed class HouseKitchen
     public bool HasIngredients(int recipe)
     {
         if (recipe < 0 || recipe >= RecipeCount) return false;
-        for (int i = 0; i < bag.Length; i++)
-            if (Available(i) < Required(recipe, i)) return false;
+        foreach (int item in Recipes[recipe].items)
+            if (item >= bag.Length || Available(item) < 1) return false;
         return true;
     }
 
@@ -103,21 +180,13 @@ public sealed class HouseKitchen
     {
         if (!CanStart(recipe)) return false;
         // Primero la mochila, después las reservas de los gabinetes.
-        CropQuality quality = CropQuality.Oro;
-        for (int i = 0; i < Recipes[recipe].amounts.Length; i++)
+        var quality = PreviewQuality(recipe);
+        foreach (int item in Recipes[recipe].items)
         {
-            int amount = Required(recipe, i);
-            if (amount == 0) continue;
-            int carried = Math.Min(bag[i], amount);
-            bag[i] -= carried;
-            stored[i] -= amount - carried;
-            // La mochila y los gabinetes comparten las cuentas de calidad.
-            int best = Math.Min(gold?[i] ?? 0, amount);
-            int second = Math.Min(silver?[i] ?? 0, amount - best);
-            if (best > 0) gold[i] -= best;
-            if (second > 0) silver[i] -= second;
-            if (best + second < amount) quality = CropQuality.Normal;
-            else if (second > 0 && quality == CropQuality.Oro) quality = CropQuality.Plata;
+            if (bag[item] > 0) bag[item]--;
+            else stored[item]--;
+            if (gold?[item] > 0) gold[item]--;
+            else if (silver?[item] > 0) silver[item]--;
         }
         batch.Begin(quality);
         ActiveRecipe = recipe;
@@ -159,19 +228,16 @@ public sealed class HouseKitchen
         if (!Advance(Phase.Serve, Phase.Idle)) return "";
         int recipe = ActiveRecipe;
         var month = game.Clock.CurrentMonth;
-        var used = new System.Collections.Generic.HashSet<CropGroup>();
-        for (int i = 0; i < Recipes[recipe].amounts.Length; i++)
-            if (Required(recipe, i) > 0) used.Add(CropData.GroupFor(i));
-        bool repeat = SatisfactionCalculator.IsRepeat(completedMonths[recipe], month);
-        float score = SatisfactionCalculator.Calculate(Satisfaction(recipe), batch.Quality, used.Count,
-            Seasoned, repeat, month);
+        LastQuality = batch.Quality;
+        LastRepeated = Repeats(recipe);
+        LastScore = PreviewScore(recipe);
         completedMonths[recipe] |= 1 << ((int)month - 1);
         dishes[recipe]++;
         ActiveRecipe = -1;
         Mistakes = 0;
-        batch.Submit(game, score);
-        return $"{RecipeName(recipe)} +1 en la mochila.\n{score:0.#} pts" +
-            (repeat ? $" · Repetición −{ChapterData.RepeatPercent(month)}%" : "");
+        batch.Submit(game, LastScore);
+        return $"{RecipeName(recipe)} +1 en la mochila.\n{LastScore:0.#} pts" +
+            (LastRepeated ? $" · Repetición −{RepeatPenalty}%" : "");
     }
 
     public bool TryRemoveDish(int recipe, int amount)
@@ -213,7 +279,7 @@ public sealed class HouseKitchen
         // Las partidas anteriores a la casa no tienen datos de cocina.
         int[] stock = data?.stored;
         bool empty = stock == null || stock.Length == 0;
-        if (!empty && stock.Length != quantities.Length && stock.Length != 5) return false;
+        if (!empty && stock.Length != quantities.Length && stock.Length != CropData.LegacyItemCount) return false;
         for (int i = 0; i < quantities.Length; i++)
         {
             int amount = empty || i >= stock.Length ? 0 : stock[i];
@@ -222,27 +288,35 @@ public sealed class HouseKitchen
         }
         if (data == null) return true;
         if (!data.ValidBatch(data.phase != Phase.Idle)) return false;
-        if (data.completedMonths != null && data.completedMonths.Length != 0)
+        // Las partidas de cuatro recetas se amplían con ceros en Restore.
+        int dishSlots = data.dishes?.Length ?? 0;
+        int historySlots = data.completedMonths?.Length ?? 0;
+        if (dishSlots != 0 && historySlots != 0 && dishSlots != historySlots) return false;
+        int slots = Math.Max(dishSlots, historySlots);
+        if (slots == 0) slots = OriginalRecipeCount;
+        if (slots != OriginalRecipeCount && slots != TotalRecipes) return false;
+        if (historySlots > 0)
         {
-            if (data.completedMonths.Length != Recipes.Length) return false;
             foreach (int months in data.completedMonths)
                 if (months < 0 || months >= 1 << (int)TimeManager.Month.Noviembre) return false;
         }
         // En partidas anteriores se comía el plato al emplatarlo.
-        if (data.dishes != null && data.dishes.Length != 0)
+        if (dishSlots > 0)
         {
-            if (data.dishes.Length != Recipes.Length) return false;
             foreach (int count in data.dishes)
                 if (count < 0 || count > maxHarvest) return false;
         }
         if (data.phase == Phase.Idle) return data.recipeId == 0 && data.mistakes == 0;
         if (data.mistakes < 0 || data.mistakes >= MistakeLimit) return false;
         return !empty && maxHarvest > 0 && Enum.IsDefined(typeof(Phase), data.phase) &&
-               data.recipeId > 0 && data.recipeId <= Recipes.Length;
+               data.recipeId > 0 && data.recipeId <= slots;
     }
 
     internal void Restore(SaveData data)
     {
+        LastScore = 0;
+        LastRepeated = false;
+        LastQuality = CropQuality.Normal;
         Array.Clear(stored, 0, stored.Length);
         data?.stored?.CopyTo(stored, 0);
         Array.Clear(dishes, 0, dishes.Length);
