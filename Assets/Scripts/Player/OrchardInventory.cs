@@ -3,21 +3,27 @@ using UnityEngine;
 
 public sealed partial class PlayerInventory
 {
-    // Las semillas tienen su propio orden. El índice 5 de alimentos es un plato.
+    // El sexto hueco de semillas siempre es el manzano, fuera de la despensa.
     public const int AppleSeed = 5;
-    public const int SeedKinds = AppleSeed + 1;
-    public const int SeedPrice = 5;
+    public const int SeedKinds = CropData.ItemCount + 1;
+    public const int SeedPrice = CropData.SeedPrice;
     public const int StartingSeeds = 2;
-    private readonly int[] seedCounts = new int[SeedKinds]
-    {
-        StartingSeeds, StartingSeeds, StartingSeeds, StartingSeeds, StartingSeeds, StartingSeeds
-    };
+    private readonly int[] seedCounts = InitialSeeds();
     private VisualCatalog seedCatalog;
+
+    private static int[] InitialSeeds()
+    {
+        var seeds = new int[SeedKinds];
+        System.Array.Fill(seeds, StartingSeeds, 0, AppleSeed + 1);
+        return seeds;
+    }
+
+    internal static int ProduceFromSeed(int kind) => kind > AppleSeed ? kind - 1 : kind;
 
     private static bool ValidSeed(int kind) => kind >= 0 && kind < SeedKinds;
     public int SeedCount(int kind) => ValidSeed(kind) ? seedCounts[kind] : 0;
     internal string SeedName(int kind) => !ValidSeed(kind) ? "" :
-        kind == AppleSeed ? "Manzano" : Produce[kind].name;
+        kind == AppleSeed ? "Manzano" : CropData.NameFor(ProduceFromSeed(kind));
 
     internal Sprite SeedIcon(int kind)
     {
@@ -25,7 +31,7 @@ public sealed partial class PlayerInventory
         if (!seedCatalog) seedCatalog = VisualCatalog.LoadDefault();
         var icon = seedCatalog ? seedCatalog.GrowthIcon(kind, false) : null;
         if (icon) return icon;
-        return kind == AppleSeed ? AppleIcon : icons[kind];
+        return kind == AppleSeed ? AppleIcon : icons[ProduceFromSeed(kind)];
     }
 
     internal bool ChangeSeeds(int kind, int amount)
@@ -71,7 +77,7 @@ public sealed partial class PlayerInventory
         if (!CanExtract(item)) return false;
         if (success && !ChangeSeeds(SeedForFruit(item), 2)) return false;
         if (item == AppleIndex) Apples--;
-        else quantities[item]--;
+        else ConsumeProduce(item, 1);
         return true;
     }
 
@@ -121,7 +127,7 @@ public sealed partial class PlayerInventory
     {
         cleared = null;
         if (data.wood < 0 || data.apples < 0) return false;
-        if (data.seeds?.Length > 0 && (data.seeds.Length != SeedKinds ||
+        if (data.seeds?.Length > 0 && ((data.seeds.Length != SeedKinds && data.seeds.Length != AppleSeed + 1) ||
             System.Array.Exists(data.seeds, count => count < 0))) return false;
         int tools = 0;
         for (int i = Shovel; i < data.equipped.Length; i++)

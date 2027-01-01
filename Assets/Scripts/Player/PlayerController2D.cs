@@ -24,6 +24,7 @@ public sealed class PlayerController2D : MonoBehaviour
     private float walkFrame;
 
     private CountrysideMap map;
+    private GameManager game;
     private BoxCollider2D feet;
     private Collider2D rail;
     private SpriteRenderer airborne;
@@ -60,11 +61,12 @@ public sealed class PlayerController2D : MonoBehaviour
         feet = GetComponent<BoxCollider2D>();
         if (!TryGetComponent<CharacterMenu>(out _))
             gameObject.AddComponent<CharacterMenu>();
+        game = FindFirstObjectByType<GameManager>();
     }
 
     private void Update()
     {
-        if (walkFrames == null || CharacterMenu.BlocksGameplay || IsVaulting)
+        if (walkFrames == null || CharacterMenu.BlocksGameplay || IsVaulting || (game && game.HasEnded))
             return;
 
         Vector2 input = moveAction.ReadValue<Vector2>();
@@ -93,7 +95,7 @@ public sealed class PlayerController2D : MonoBehaviour
             return;
         }
         Vector2 input = moveAction.ReadValue<Vector2>();
-        body.linearVelocity = CharacterMenu.BlocksGameplay ? Vector2.zero :
+        body.linearVelocity = CharacterMenu.BlocksGameplay || (game && game.HasEnded) ? Vector2.zero :
             Vector2.ClampMagnitude(input, 1f) * moveSpeed;
     }
 

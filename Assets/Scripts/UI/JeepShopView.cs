@@ -124,7 +124,7 @@ public sealed class JeepShopView : InteractionMenu
         if (column == 0 && item == bag.MilkIndex)
             feedback = Buying ? $"La leche cuesta {bag.BuyPrice(item)} monedas. También puedes ordeñar a Berta." :
                 bag.ItemDescription(item);
-        else if (column == 0 && item == bag.AppleIndex) feedback = bag.ItemDescription(item);
+        else if (column == 0 && !HasRecipe(item)) feedback = bag.ItemDescription(item);
         else if (column == 0)
         {
             expanded[item] = !expanded[item];
@@ -136,6 +136,14 @@ public sealed class JeepShopView : InteractionMenu
                 Buying ? bag.Buy(item, amount) : bag.Sell(item, amount);
         }
         Draw();
+    }
+
+    private bool HasRecipe(int item)
+    {
+        if (item >= Kitchen.IngredientCount) return item < bag.MilkIndex;
+        for (int recipe = 0; recipe < Kitchen.RecipeCount; recipe++)
+            if (Kitchen.Required(recipe, item) > 0) return true;
+        return false;
     }
 
     private void Scroll(float position)
@@ -201,7 +209,7 @@ public sealed class JeepShopView : InteractionMenu
                 y += GroupHeight;
             }
             if (row == line) focusTop = y;
-            string marker = i == bag.MilkIndex || i == bag.AppleIndex ? "i" : expanded[i] ? "−" : "+";
+            string marker = !HasRecipe(i) ? "i" : expanded[i] ? "−" : "+";
             TradeRow(line, y, marker, bag.ItemIcon(i), bag.ItemName(i), bag.Quantity(i));
             y += RowHeight;
             if (expanded[i])
@@ -234,6 +242,7 @@ public sealed class JeepShopView : InteractionMenu
         string hint = Seeds ? $"Cada semilla cuesta {PlayerInventory.SeedPrice} monedas. Toca el precio para comprar." :
             items[row] == bag.MilkIndex ? "También puedes ordeñar a Berta para conseguir leche." :
             items[row] == bag.AppleIndex ? "Usa los alicates para extraer semillas de una manzana." :
+            !HasRecipe(items[row]) ? bag.ItemDescription(items[row]) :
             expanded[items[row]] ? "Las recetas cuentan los ingredientes de la mochila y los gabinetes." :
             $"Toca el alimento para ver sus recetas o el precio para {ActionName.ToLowerInvariant()}.";
         bool blocked = error != null && feedback == null;
@@ -244,7 +253,7 @@ public sealed class JeepShopView : InteractionMenu
         {
             1 => $"{ActionName} 1",
             2 => $"{ActionName} 10",
-            _ when Seeds || items[row] == bag.MilkIndex || items[row] == bag.AppleIndex => "Ver detalles",
+            _ when Seeds || !HasRecipe(items[row]) => "Ver detalles",
             _ => expanded[items[row]] ? "Ocultar" : "Ver recetas"
         };
         ui.Label($"WASD / stick   Mover      1–3 o cruceta   Pestaña      Enter   {action}",

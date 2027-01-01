@@ -1,0 +1,22 @@
+{
+  "remaining_authoring": {
+    "crops": {
+      "ids": [
+        "rice", "corn", "beans", "pigeon_pea", "lentil", "coffee",
+        "potato", "cassava", "sweet_potato", "beet", "pepper", "cucumber",
+        "lettuce", "garlic", "plantain", "avocado", "lemon", "blackberry",
+        "cilantro", "mint", "sugarcane"
+      ],
+      "per_id": ["seed", "sprout", "mature", "produce_icon"],
+      "grid_px": 64,
+      "runtime_fallback": "PlotSprites.DrawMissing via VisualCatalog.additional. Mature art is also the produce icon until dedicated art is assigned."
+    },
+    "water": {
+      "sprites": ["north_well", "southwest_stream", "stream_ripple"],
+      "grid_px": 64,
+      "runtime_fallback": "CountrysideMap.BuildWater. Clean, leachate and blood share the same tinted stream surface."
+    },
+    "shaders": [],
+    "sfx": []
+  }
+}

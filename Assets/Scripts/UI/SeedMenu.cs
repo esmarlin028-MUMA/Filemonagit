@@ -10,9 +10,10 @@ public sealed class SeedMenu : InteractionMenu
     private int row;
     private string feedback;
     private const int Rows = PlayerInventory.SeedKinds;
+    private const int PerPage = 6;
+    private const int Pages = (Rows + PerPage - 1) / PerPage;
 
-    internal static string GrowthTime(int kind) => kind == PlayerInventory.AppleSeed ?
-        "1 día" : GardenPlots.Duration(GardenPlots.GrowthMinutes(kind));
+    internal static string GrowthTime(int kind) => GardenPlots.Duration(GardenPlots.GrowthMinutes(kind));
 
     internal void Open(Vector2Int target)
     {
@@ -27,6 +28,7 @@ public sealed class SeedMenu : InteractionMenu
     {
         if (pointer?.press.wasPressedThisFrame == true)
             ui.Click(pointer.position.ReadValue());
+        else if (step.x != 0) Page(step.x);
         else if (step.y != 0)
         {
             row = (row + step.y + Rows) % Rows;
@@ -34,6 +36,14 @@ public sealed class SeedMenu : InteractionMenu
             Draw();
         }
         else if (interact.WasPressedThisFrame()) Plant(row);
+    }
+
+    private void Page(int direction)
+    {
+        int page = (row / PerPage + direction + Pages) % Pages;
+        row = Mathf.Min(Rows - 1, page * PerPage + row % PerPage);
+        feedback = null;
+        Draw();
     }
 
     private void Plant(int kind)
@@ -56,15 +66,20 @@ public sealed class SeedMenu : InteractionMenu
     {
         ui.Begin(true);
         ui.Card(245, 20, 510, 544);
-        ui.Bouquet(264, 35);
-        ui.Bouquet(666, 35);
-        ui.Label("Elige una semilla", 362, 39, 276, 44, 27, Berry, MiddleCenter, true);
+        int page = row / PerPage;
+        ui.Tint(267, 39, 78, 44, Lilac);
+        ui.Label("<", 267, 39, 78, 44, 24, Berry, MiddleCenter, true);
+        ui.Button(267, 39, 78, 44, () => Page(-1));
+        ui.Label($"Elige una semilla    {page + 1}/{Pages}", 350, 39, 300, 44, 27, Berry, MiddleCenter, true);
+        ui.Tint(655, 39, 78, 44, Lilac);
+        ui.Label(">", 655, 39, 78, 44, 24, Berry, MiddleCenter, true);
+        ui.Button(655, 39, 78, 44, () => Page(1));
         ui.Label("Cultivo", 323, 90, 148, 30, 18, Sage, MiddleLeft, true);
         ui.Label("Mochila", 471, 90, 112, 30, 18, Sage, MiddleCenter, true);
         ui.Label("Crecimiento", 585, 90, 128, 30, 18, Sage, MiddleRight, true);
-        for (int i = 0; i < Rows; i++)
+        for (int i = page * PerPage; i < Mathf.Min(Rows, (page + 1) * PerPage); i++)
         {
-            int index = i, y = 124 + 54 * i;
+            int index = i, y = 124 + 54 * (i % PerPage);
             bool selected = i == row;
             int count = bag.SeedCount(i);
             ui.Tint(267, y, 466, 50, selected ? Blush : i % 2 == 0 ? Mint : Cream);
@@ -77,7 +92,7 @@ public sealed class SeedMenu : InteractionMenu
         string hint = row == PlayerInventory.AppleSeed ? "El manzano necesita espacio para el tronco." :
             "Cada siembra usa una semilla.";
         ui.Label(feedback ?? hint, 267, 449, 466, 44, 18, feedback == null ? Sage : Berry, MiddleCenter, true);
-        ui.Label("W / S   Mover    Enter   Sembrar", 267, 500, 330, 40, 18, Ink, MiddleCenter, true);
+        ui.Label("W/S  Mover   A/D  Página   Enter  Sembrar", 267, 500, 330, 40, 18, Ink, MiddleCenter, true);
         ui.Tint(603, 500, 130, 40, Lilac);
         ui.Label("Esc   Volver", 603, 500, 130, 40, 18, Berry, MiddleCenter, true);
         ui.Button(603, 500, 130, 40, Close);

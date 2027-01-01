@@ -15,6 +15,8 @@ public sealed class TimeManager : MonoBehaviour
     public event Action<DayPhase> OnPhaseChanged;
     public event Action<int> HourChanged;
     public event Action OnDayEnded;
+    // Sólo para un día nuevo. Restaurar una partida también emite HourChanged.
+    public event Action DayStarted;
 
     public Month CurrentMonth { get; private set; } = Month.Abril;
     public int Day { get; private set; } = 1;
@@ -49,7 +51,7 @@ public sealed class TimeManager : MonoBehaviour
         IsStopped = true;
     }
 
-    private void Advance(double seconds)
+    internal void Advance(double seconds)
     {
         while (!IsStopped && seconds > 0)
         {
@@ -85,6 +87,7 @@ public sealed class TimeManager : MonoBehaviour
             }
 
             SetHour(StartHour);
+            DayStarted?.Invoke();
         }
     }
 

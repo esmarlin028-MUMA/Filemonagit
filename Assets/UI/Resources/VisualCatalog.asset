@@ -65,6 +65,17 @@ MonoBehaviour:
   - {fileID: -1925551407780165074, guid: 6aa0c59740558794bbde185b92b9db12, type: 3}
   - {fileID: -6824533349422424790, guid: 06a10bf4361959243a6f0e2933064afb, type: 3}
   - {fileID: -6014269503320749408, guid: e7ee1b1d743bbef46a3e7bd12a54dc8c, type: 3}
+  additional:
+  - id: pumpkin
+    seed: {fileID: -7636143210050747132, guid: 2c7889a73922ee6419cd547c4be54538, type: 3}
+    sprout: {fileID: 3177418497039661681, guid: 6f1c2082ee5952048bf600bc2f0bbeeb, type: 3}
+    mature: {fileID: -1826917842758481187, guid: 46ba203b37d235b4a9171f850a64ccc5, type: 3}
+    produce: {fileID: -8553646853717965768, guid: 4fa7283ed0dcb654eba0734e4e9c4786, type: 3}
+  - id: onion
+    seed: {fileID: 6486840200358654596, guid: 403525433eaac17448c93c5db0eb34f6, type: 3}
+    sprout: {fileID: 7528887625892998126, guid: 0713ee2c1a786c7449cae5800e7ef62d, type: 3}
+    mature: {fileID: -6201514930370690302, guid: 218dd65f1508b244e91a0d0e8ff36d00, type: 3}
+    produce: {fileID: 8263000507370991982, guid: c2b12c8573cb5824995ac3fd65542bc5, type: 3}
   milk: {fileID: 8175652883933882765, guid: ca62014b55a5bad40994bea4f439f590, type: 3}
   apple: {fileID: -1389860050349794336, guid: 2b7a432ca691f1946b3b200e5ecad787, type: 3}
   appleTree: {fileID: 855732134533419439, guid: 43e26a7d8237fb246bb8a705c8e64e2b, type: 3}

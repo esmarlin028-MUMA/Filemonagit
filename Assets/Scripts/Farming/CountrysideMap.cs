@@ -13,6 +13,8 @@ public sealed class CountrysideMap : MonoBehaviour
     private const int TileSize = 64;
     private const float FootOffset = .80f;
     private static readonly Vector2 Spawn = new(8, 12.45f);
+    public static readonly Vector2 Well = new(36, 36.5f);
+    public static readonly Vector2 Stream = new(6, 1.5f);
 
     [SerializeField, Min(3f)] private float cameraSize = 5.5f;
     [SerializeField, HideInInspector] private int layoutVersion;
@@ -24,6 +26,9 @@ public sealed class CountrysideMap : MonoBehaviour
     private Transform player;
     private SpriteRenderer playerView;
     private HouseRoom house;
+    private GameManager game;
+    private SpriteRenderer stream;
+    private readonly Transform[] ripples = new Transform[8];
     public bool InsideHouse => house != null && house.Inside;
     internal Berta Cow { get; private set; }
     internal GardenGround Garden { get; private set; }
@@ -93,6 +98,9 @@ public sealed class CountrysideMap : MonoBehaviour
         map.Fences = new GardenFences(map.transform, art);
         map.Garden = new GardenGround(map.transform, map.Terrain(32), art["CursorPala"], map.Fences);
         map.PlacePlayer();
+        // Both the baked and generated maps use the same water surface.
+        // Add it after indexing beds to keep previously tilled cells loadable.
+        map.BuildWater();
         map.Cow = Berta.Spawn(map.transform, new Vector2(11.6f, 10.4f), map.player.GetComponent<BoxCollider2D>());
         map.house = new HouseRoom(map.transform, map.view, map.owned);
         map.UpdateCamera(true);
@@ -170,6 +178,7 @@ public sealed class CountrysideMap : MonoBehaviour
             house.Frame(playerView, (Vector2)player.position - Vector2.up * FootOffset);
             return;
         }
+        UpdateWater();
         if (CharacterMenu.BlocksGameplay) return;
         if (Keyboard.current != null && Keyboard.current.tabKey.wasPressedThisFrame)
             overview = !overview;
@@ -339,7 +348,6 @@ public sealed class CountrysideMap : MonoBehaviour
     {
         int[,] beds = { { 45, 46, 47 }, { 43, 38, 44 }, { 40, 41, 42 } };
         int[] crops = { 0, 128, 528, 656, 784 };
-        string[] names = { "Tomate", "Zanahoria", "Berenjena", "Repollo", "Fresa" };
         for (int x = 0; x < width; x++)
         for (int y = 0; y < height; y++)
         {
@@ -348,7 +356,7 @@ public sealed class CountrysideMap : MonoBehaviour
             field.SetTile(new Vector3Int(originX + x, originY + y), Terrain(id));
             int crop = (x / 3 + y / 3) % crops.Length;
             var plant = Slice(crops[crop], 904, 128, 120);
-            Prop(names[crop], plant, originX + x + .5f, originY + y + .105f)
+            Prop(CropData.NameFor(crop), plant, originX + x + .5f, originY + y + .105f)
                 .localScale = Vector3.one * .43f;
         }
     }
@@ -455,6 +463,85 @@ public sealed class CountrysideMap : MonoBehaviour
         Bush(x - 4.25f, y + .55f);
         Bush(x + 3.7f, y + 3.55f, true);
         Bush(x + 4f, y + .1f);
+    }
+
+    private Sprite WaterArt(int width, int height, System.Func<int, int, Color32> sample)
+    {
+        var pixels = new Color32[width * height];
+        for (int y = 0; y < height; y++)
+        for (int x = 0; x < width; x++)
+            pixels[y * width + x] = sample(x, y);
+        var texture = new Texture2D(width, height, TextureFormat.RGBA32, false)
+            { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+        texture.SetPixels32(pixels);
+        texture.Apply(false, true);
+        var sprite = Sprite.Create(texture, new Rect(0, 0, width, height),
+            new Vector2(.5f, 0), TileSize, 0, SpriteMeshType.FullRect);
+        owned.Add(sprite);
+        owned.Add(texture);
+        return sprite;
+    }
+
+    // x grows uphill. The water glints move west and downhill toward the SW edge.
+    private static float StreamY(float x) => Stream.y + (x - Stream.x) * .075f + Mathf.Sin(x * 1.65f) * .13f;
+
+    private void BuildWater()
+    {
+        game = FindFirstObjectByType<GameManager>();
+        Color32 stone = MenuCanvas.Rgb(0xE7D8C4), shadow = MenuCanvas.Rgb(0xB8A8C9),
+            ink = MenuCanvas.Rgb(0x503549), cloud = MenuCanvas.Rgb(0xDCEEF5);
+        var well = WaterArt(64, 64, (x, y) =>
+        {
+            int dx = x - 32, dy = y - 25;
+            int oval = dx * dx + 4 * dy * dy;
+            if (oval < 370) return dy > 2 ? ink : MenuCanvas.Rgb(0x78B1C6);
+            if (oval < 720) return oval > 615 || oval < 430 ? ink : stone;
+            if (y < 25 && dx * dx + 4 * Mathf.Min(0, y - 16) * Mathf.Min(0, y - 16) < 670)
+                return y == 16 || (x + y / 8 * 7) % 14 == 0 ? ink : shadow;
+            if (y > 24 && y < 47 && (Mathf.Abs(dx) is >= 21 and <= 24 || (x == 32 && y > 35))) return ink;
+            if (y >= 44 && y < 63 && Mathf.Abs(dx) < 31 - (y - 44) * 1.5f)
+                return y < 47 ? ink : MenuCanvas.Rgb(0x8E3B52);
+            return default;
+        });
+        Prop("Pozo alto", well, Well.x, Well.y);
+
+        const int width = 12 * TileSize;
+        var water = WaterArt(width, 2 * TileSize, (x, y) =>
+        {
+            float distance = Mathf.Abs(y + TileSize * .5f - TileSize * StreamY(x / (float)TileSize));
+            float edge = 29 + Mathf.Sin(x * .084f) * 3 - Mathf.Max(0, x - width + 34);
+            if (distance > edge) return default;
+            if (distance > edge - 4) return cloud;
+            return distance > edge - 11 ? new Color32(235, 241, 255, 255) : new Color32(194, 213, 226, 255);
+        });
+        stream = Prop("Arroyo del suroeste", water, Stream.x, .5f).GetComponent<SpriteRenderer>();
+        stream.sortingOrder = -35;
+        var foam = WaterArt(18, 4, (x, y) => y == (x / 6) || y == (x / 6) + 1 ? cloud : default);
+        for (int i = 0; i < ripples.Length; i++)
+        {
+            ripples[i] = Prop("Corriente", foam, 0, 0);
+            ripples[i].GetComponent<SpriteRenderer>().sortingOrder = stream.sortingOrder + 1;
+        }
+        UpdateWater();
+    }
+
+    private void UpdateWater()
+    {
+        if (!stream) return;
+        if (!game) game = FindFirstObjectByType<GameManager>();
+        var quality = game ? game.WaterQuality : WaterQuality.Clean;
+        stream.color = quality switch
+        {
+            WaterQuality.Leachate => MenuCanvas.Rgb(0xB7AE71),
+            WaterQuality.Blood => MenuCanvas.Rgb(0xB34462),
+            _ => MenuCanvas.Rgb(0x95DAEA)
+        };
+        for (int i = 0; i < ripples.Length; i++)
+        {
+            float x = Mathf.Repeat(i * 1.4f - Time.time * .8f, 11.3f);
+            float y = StreamY(x) + ((i % 3) - 1) * .18f;
+            ripples[i].localPosition = new Vector3(x, y, 0);
+        }
     }
 
     private enum Species { Roble, Cerezo, Melocotonero, Pino }

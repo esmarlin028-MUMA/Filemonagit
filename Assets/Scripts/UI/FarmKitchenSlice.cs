@@ -1,6 +1,5 @@
 using UnityEngine;
 using UnityEngine.Rendering;
-using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
 
 // Scene-only presenter. The plot, kitchen and managers own all gameplay rules.
@@ -15,8 +14,6 @@ public sealed class FarmKitchenSlice : MonoBehaviour
     [SerializeField] private Text date, money, frustration, suspicion, prompt;
     [SerializeField] private Volume effects;
     [SerializeField, Range(3f, 6f)] private float followSize = 4.2f;
-    private Vignette ring;
-    private ChromaticAberration aberration;
     private CropData ingredient;
     private CropQuality quality;
     private string result;
@@ -39,8 +36,7 @@ public sealed class FarmKitchenSlice : MonoBehaviour
             playfield = groundView.sprite != null ? groundView.bounds :
                 new Bounds(ground.transform.position, groundView.size);
         }
-        effects.profile.TryGet(out ring);
-        effects.profile.TryGet(out aberration);
+        FrustrationEffects.Bind(game, effects);
         FollowPlayer(true);
     }
 
@@ -48,11 +44,10 @@ public sealed class FarmKitchenSlice : MonoBehaviour
     {
         stats.OnMoneyChanged += ShowMoney;
         stats.OnFrustrationChanged += ShowFrustration;
-        stats.SuspicionChanged += ShowSuspicion;
+        if (suspicion) suspicion.gameObject.SetActive(false);
         kitchen.OnDishCompleted += ShowResult;
         ShowMoney(stats.Money);
         ShowFrustration(stats.Frustration);
-        ShowSuspicion(stats.Suspicion);
         lastMinute = -1;
     }
 
@@ -60,19 +55,14 @@ public sealed class FarmKitchenSlice : MonoBehaviour
     {
         stats.OnMoneyChanged -= ShowMoney;
         stats.OnFrustrationChanged -= ShowFrustration;
-        stats.SuspicionChanged -= ShowSuspicion;
         kitchen.OnDishCompleted -= ShowResult;
     }
 
     private void ShowMoney(int value) => money.text = $"{value} monedas";
-    private void ShowSuspicion(int value) => suspicion.text = $"Sospecha   {value}%";
 
     private void ShowFrustration(int value)
     {
         frustration.text = $"Frustración   {value}%";
-        float intensity = value / 100f;
-        if (ring != null) ring.intensity.Override(.4f * intensity);
-        if (aberration != null) aberration.intensity.Override(.3f * intensity);
     }
 
     private void ShowResult(RecipeData dish, float score)
@@ -112,13 +102,16 @@ public sealed class FarmKitchenSlice : MonoBehaviour
         bool use = CharacterMenu.InteractPressed;
         if (kitchen.IsActive)
         {
-            prompt.text = kitchen.IsPaused ? "Respirando…" : kitchen.CurrentPhase switch
+            if (kitchen.IsPaused) { prompt.text = "Respirando…"; return; }
+            string action = kitchen.CurrentPhase switch
             {
-                CookingSessionManager.Phase.Corte => "Enter   ·   Cortar",
-                CookingSessionManager.Phase.Cocción => "Enter   ·   Cocer",
-                _ => "Enter   ·   Emplatar"
+                CookingSessionManager.Phase.Corte => "Cortar",
+                CookingSessionManager.Phase.Cocción => "Cocer",
+                _ => "Emplatar"
             };
-            if (use) kitchen.TryResolvePhase(true);
+            bool onBeat = CookingSessionManager.InRhythm(Time.time, kitchen.Precision);
+            prompt.text = onBeat ? $"Enter   ·   {action} ahora" : $"{action}   ·   Espera el pulso";
+            if (use) kitchen.TryResolvePhase(onBeat);
         }
         else if (ingredient != null)
         {
@@ -169,6 +162,7 @@ public sealed class FarmKitchenSlice : MonoBehaviour
     internal bool CanRestore(SaveData data, int chapter, Vector2 position)
     {
         if (data == null || data.cooking == null || !data.cooking.IsValid(chapter) ||
+            (data.cooking.seasoned && !recipe.AllowsSpecialMeat && !recipe.AllowsBloodWine) ||
             !System.Enum.IsDefined(typeof(CropQuality), data.quality) ||
             !playfield.Contains(new Vector3(position.x, position.y, playfield.center.z)))
             return false;

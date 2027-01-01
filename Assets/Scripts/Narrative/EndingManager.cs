@@ -4,7 +4,7 @@ using UnityEngine;
 [DisallowMultipleComponent]
 public sealed class EndingManager : MonoBehaviour
 {
-    public enum Ending { Puro, Corrupción, Descubrimiento, Ruina }
+    public enum Ending { Puro, Corrupción, Arresto, Ruina, CierreSanitario }
 
     private GameManager game;
     private PlayerStats stats;
@@ -50,7 +50,7 @@ public sealed class EndingManager : MonoBehaviour
             return;
 
         if (stats.Suspicion >= 100)
-            session.EndGame(nameof(Ending.Descubrimiento));
+            session.EndGame(nameof(Ending.Arresto));
         else if (stats.Health <= 0 || stats.Sanity <= 0)
             session.EndGame(nameof(Ending.Ruina));
     }
@@ -68,6 +68,11 @@ public sealed class EndingManager : MonoBehaviour
         }
 
         lastHighDebtChapter = session.Debt > 500 ? chapter : 0;
+        if (session.WaterQuality != WaterQuality.Clean)
+        {
+            session.EndGame(nameof(Ending.CierreSanitario));
+            return;
+        }
         if (session.Clock.CurrentMonth == TimeManager.Month.Noviembre)
             session.EndGame(HasUsedForbiddenActions ? nameof(Ending.Corrupción) : nameof(Ending.Puro));
     }

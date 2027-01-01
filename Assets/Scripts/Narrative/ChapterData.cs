@@ -24,6 +24,20 @@ public sealed class ChapterData : ScriptableObject
 
     public int TargetScore => TargetFor(month);
 
+    public static string JudgeFor(TimeManager.Month month) =>
+        month == TimeManager.Month.Agosto ? "Chef Renata" : $"Jurado de {month}";
+
+    public static int RepeatPercent(TimeManager.Month month) =>
+        month == TimeManager.Month.Agosto ? 40 : 30;
+
+    public static int ForbiddenBonus(TimeManager.Month month) => (int)month switch
+    {
+        >= 1 and <= 3 => 10,
+        >= 4 and <= 6 => 18,
+        7 or 8 => 25,
+        _ => throw new ArgumentOutOfRangeException(nameof(month))
+    };
+
     public static int TargetFor(TimeManager.Month month) => month switch
     {
         TimeManager.Month.Abril => 30,

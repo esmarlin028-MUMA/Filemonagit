@@ -5,7 +5,7 @@ using UnityEngine;
 // Una ranura por escena. El prototipo de cocina y la campiña tienen mapas distintos.
 public static class PlayerSave
 {
-    private const int Version = 1;
+    private const int Version = 2;
 
     [Serializable]
     private sealed class Data
@@ -19,6 +19,7 @@ public static class PlayerSave
         public int money, debt, health, energy, sanity, anxiety, frustration, suspicion;
         public bool forbiddenActions;
         public int lastHighDebtChapter;
+        public GameManager.Progress progress;
         public PlayerInventory.SaveData inventory;
         public FarmKitchenSlice.SaveData slice;
 
@@ -26,7 +27,7 @@ public static class PlayerSave
             CountrysideMap map, FarmKitchenSlice kitchen)
         {
             int chapter = (int)month;
-            return version == Version && scene == player.gameObject.scene.name &&
+            return (version == 1 || version == Version) && scene == player.gameObject.scene.name &&
                    Enum.IsDefined(typeof(TimeManager.Month), month) &&
                    day >= 1 && day <= TimeManager.DaysPerMonth &&
                    hour >= TimeManager.StartHour && hour < TimeManager.EndHour &&
@@ -35,6 +36,8 @@ public static class PlayerSave
                    health > 0 && health <= 100 && energy >= 0 && energy <= 100 &&
                    sanity > 0 && sanity <= 100 && anxiety >= 0 && anxiety <= 100 &&
                    frustration >= 0 && frustration <= 100 && suspicion >= 0 && suspicion < 100 &&
+                   (version == 1 || (progress != null && progress.IsValid(chapter, day, health) &&
+                       (!progress.sacrificed || forbiddenActions))) &&
                    bag.CanRestore(inventory) &&
                    (map != null ? kitchen == null && map.ContainsPlayer(position) :
                        kitchen != null && kitchen.CanRestore(slice, chapter, position));
@@ -69,7 +72,7 @@ public static class PlayerSave
             sanity = stats.Sanity, anxiety = stats.Anxiety, frustration = stats.Frustration,
             suspicion = stats.Suspicion, forbiddenActions = endings != null && endings.HasUsedForbiddenActions,
             lastHighDebtChapter = endings != null ? endings.LastHighDebtChapter : 0,
-            inventory = inventory.Capture(), slice = slice != null ? slice.Capture() : null
+            progress = game.Capture(), inventory = inventory.Capture(), slice = slice != null ? slice.Capture() : null
         };
         if (!data.IsValid(player, inventory, map, slice))
         {
@@ -129,6 +132,7 @@ public static class PlayerSave
         }
 
         var stats = game.Stats;
+        game.Restore(data.version == 1 ? null : data.progress);
         stats.ModifyHealth(data.health - stats.Health);
         stats.ModifyEnergy(data.energy - stats.Energy);
         stats.ModifySanity(data.sanity - stats.Sanity);

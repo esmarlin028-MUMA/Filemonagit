@@ -13,6 +13,7 @@ public sealed class PlayerStats : MonoBehaviour
     private int money = 300;
 
     public int Health => health;
+    public int MaxHealth { get; private set; } = 100;
     public int Energy => energy;
     public int Sanity => sanity;
     public int Anxiety => anxiety;
@@ -30,7 +31,13 @@ public sealed class PlayerStats : MonoBehaviour
     public event Action<int> OnFrustrationChanged;
     public event Action<int> OnMoneyChanged;
 
-    public void ModifyHealth(int delta) => Change(ref health, delta, OnHealthChanged);
+    public void ModifyHealth(int delta) => Change(ref health, delta, OnHealthChanged, MaxHealth);
+
+    internal void SetSacrifice(bool active)
+    {
+        MaxHealth = active ? 75 : 100;
+        ModifyHealth(0);
+    }
     public void ModifyEnergy(int delta) => Change(ref energy, delta, OnEnergyChanged);
     public void ModifySanity(int delta) => Change(ref sanity, delta, OnSanityChanged);
     public void ModifyAnxiety(int delta) => Change(ref anxiety, delta, OnAnxietyChanged);

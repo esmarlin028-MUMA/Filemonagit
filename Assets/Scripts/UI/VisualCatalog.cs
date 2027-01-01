@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 [CreateAssetMenu(menuName = "Filomena/Catálogo visual", fileName = "VisualCatalog")]
@@ -21,6 +22,14 @@ public sealed class VisualCatalog : ScriptableObject
     [SerializeField] private Sprite[] produce = Array.Empty<Sprite>();
     [SerializeField] private Sprite[] seeds = Array.Empty<Sprite>();
     [SerializeField] private Sprite[] sprouts = Array.Empty<Sprite>();
+    [Serializable]
+    private struct CropArt
+    {
+        public string id;
+        public Sprite seed, sprout, mature, produce;
+    }
+    [SerializeField] private CropArt[] additional = Array.Empty<CropArt>();
+    private readonly Dictionary<(int, Stage), Sprite> generated = new();
     [SerializeField] private Sprite milk;
     [SerializeField] private Sprite apple, appleTree;
     [SerializeField] private Sprite[] berta = Array.Empty<Sprite>(); // Reposo, parpadeo, paso izquierdo y derecho.
@@ -33,12 +42,52 @@ public sealed class VisualCatalog : ScriptableObject
     public Sprite BertaFrame(int index) => berta[index];
     public Sprite Udder(int index) => udders[index];
     public Sprite MilkReady => milkReady;
-    public Sprite ProduceIcon(int index) => index >= 0 && index < produce.Length ? produce[index] : null;
+    public Sprite ProduceIcon(int index) => index >= 0 && index < produce.Length ? produce[index] :
+        Extended(index, Stage.Maduro, true);
+
+    public Sprite MatureIcon(int seed) => seed == PlayerInventory.AppleSeed ? appleTree :
+        Extended(PlayerInventory.ProduceFromSeed(seed), Stage.Maduro);
 
     public Sprite GrowthIcon(int index, bool sprout)
     {
         var icons = sprout ? sprouts : seeds;
-        return index >= 0 && index < icons.Length ? icons[index] : null;
+        return index >= 0 && index < icons.Length ? icons[index] :
+            Extended(PlayerInventory.ProduceFromSeed(index), sprout ? Stage.Brote : Stage.Semilla);
+    }
+
+    private Sprite Extended(int item, Stage stage, bool icon = false)
+    {
+        if (item < CropData.LegacyItemCount || item >= CropData.ItemCount) return null;
+        string id = CropData.IdFor(item);
+        foreach (var art in additional)
+        {
+            if (art.id != id) continue;
+            var sprite = stage == Stage.Semilla ? art.seed : stage == Stage.Brote ? art.sprout :
+                icon && art.produce ? art.produce : art.mature;
+            if (sprite) return sprite;
+        }
+        if (!generated.TryGetValue((item, stage), out var image) || !image)
+            generated[(item, stage)] = image = PlotSprites.DrawMissing(id, stage);
+        return image;
+    }
+
+    private void OnDisable()
+    {
+        foreach (var sprite in generated.Values)
+        {
+            if (!sprite) continue;
+            if (Application.isPlaying)
+            {
+                Destroy(sprite.texture);
+                Destroy(sprite);
+            }
+            else
+            {
+                DestroyImmediate(sprite.texture);
+                DestroyImmediate(sprite);
+            }
+        }
+        generated.Clear();
     }
 
     public Sprite CropSprite(CropData crop, Stage stage, CropQuality quality, bool watered = false)

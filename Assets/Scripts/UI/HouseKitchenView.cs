@@ -23,7 +23,7 @@ public sealed class HouseKitchenView : InteractionMenu
     private Station station;
     private InputAction jump;
     private int row, hits, dish;
-    private bool take, heating, failed;
+    private bool take, heating, failed, breathing;
     private float elapsed, heat, cooked, tooHot;
     private string feedback, result;
     private Image needle, fill;
@@ -39,6 +39,7 @@ public sealed class HouseKitchenView : InteractionMenu
         row = hits = 0;
         elapsed = heat = cooked = tooHot = 0f;
         take = heating = failed = false;
+        breathing = Kitchen.Paused;
 
         if (station == Station.Cabinet)
         {
@@ -58,13 +59,28 @@ public sealed class HouseKitchenView : InteractionMenu
 
     protected override void HandleInput(Vector2Int step, Pointer pointer)
     {
+        if (Kitchen.Stopped) { Close(); return; }
+        if (AtStation && PhaseNow != Phase.Idle)
+        {
+            if (Kitchen.Paused) return;
+            if (breathing)
+            {
+                breathing = false;
+                feedback = null;
+                Draw();
+            }
+            var keys = Keyboard.current;
+            if (keys?.spaceKey.wasPressedThisFrame == true) { Breathe(); return; }
+            if (keys?.deleteKey.wasPressedThisFrame == true) { Discard(); return; }
+            if (keys?.vKey.wasPressedThisFrame == true) { Sip(keys.shiftKey.isPressed); return; }
+        }
         if (pointer?.press.isPressed != true) heating = false;
         if (pointer?.press.wasPressedThisFrame == true) ui.Click(pointer.position.ReadValue());
         else if (step != Vector2Int.zero) Move(step.x, step.y);
         else if (interact.WasPressedThisFrame() || jump.WasPressedThisFrame()) Accept();
 
         // Only the timer and its indicators run while the rest of the game is paused.
-        if (IsOpen && AtStation)
+        if (IsOpen && AtStation && !Kitchen.Paused)
             Tick(Mathf.Min(Time.unscaledDeltaTime, .08f), heating || interact.IsPressed() || jump.IsPressed());
     }
 
@@ -91,9 +107,10 @@ public sealed class HouseKitchenView : InteractionMenu
     }
 
     private int StrokeDirection => hits % 2 == 0 ? -1 : 1;
-    private float KnifePosition => Mathf.PingPong(elapsed * .62f, 1f);
+    private float KnifePosition => CookingSessionManager.Marker(elapsed);
     private float CutTarget => .20f + .30f * hits;
-    private const float CutTolerance = .105f;
+    private float CutTolerance => CookingSessionManager.TimingTolerance * Kitchen.Precision;
+    private bool OnBeat => CookingSessionManager.InRhythm(elapsed, Kitchen.Precision);
     private int Garnish(int i) => (dish + i + 1) % Garnishes.Length;
 
     private void Accept()
@@ -120,6 +137,7 @@ public sealed class HouseKitchenView : InteractionMenu
         else if (PhaseNow == Phase.Serve)
         {
             if (row != Garnish(hits)) Miss("Sigue el orden de los adornos.", "Falló la presentación.");
+            else if (!OnBeat) Miss("Coloca el adorno en el pulso verde.", "Falló la presentación.");
             else if (++hits == Garnishes.Length) result = Kitchen.FinishServing();
         }
         else return;
@@ -137,7 +155,13 @@ public sealed class HouseKitchenView : InteractionMenu
 
     private void Tick(float delta, bool holding)
     {
-        if (PhaseNow == Phase.Cut)
+        if (PhaseNow == Phase.Serve)
+        {
+            elapsed += delta;
+            needle.rectTransform.anchoredPosition = new Vector2(472 + 264 * KnifePosition, -364);
+            needle.color = OnBeat ? Sage : Berry;
+        }
+        else if (PhaseNow == Phase.Cut)
         {
             elapsed += delta;
             needle.rectTransform.anchoredPosition = new Vector2(198 + ChannelWidth * KnifePosition, -242);
@@ -162,6 +186,7 @@ public sealed class HouseKitchenView : InteractionMenu
             if (cooked >= BakeSeconds && Kitchen.FinishBaking())
             {
                 row = hits = 0;
+                elapsed = 0;
                 Draw();
             }
         }
@@ -170,7 +195,8 @@ public sealed class HouseKitchenView : InteractionMenu
     private void Draw()
     {
         ui.Begin(true);
-        ui.Card(92, 28, 816, 528);
+        bool preparing = AtStation && PhaseNow != Phase.Idle && result == null && station != Station.Cabinet;
+        ui.Card(92, 28, 816, preparing ? 572 : 528);
         ui.Bouquet(124, 53);
         string title = station switch
         {
@@ -179,7 +205,8 @@ public sealed class HouseKitchenView : InteractionMenu
             _ => "Horno"
         };
         if (result != null) title = failed ? "Receta fallida" : "¡Plato listo!";
-        ui.Label(title, 215, 44, 570, 57, 34, Berry, MiddleCenter, true);
+        if (preparing) title += $"   ·   Frustración {Kitchen.Frustration}%";
+        ui.Label(title, 215, 44, 510, 57, 34, Berry, MiddleCenter, true);
         Button("Esc   Cerrar", 732, 55, 144, 40, Lilac, Close);
         ui.Box(124, 111, 752, 3, Rgb(0xEBCBB6));
 
@@ -188,7 +215,10 @@ public sealed class HouseKitchenView : InteractionMenu
         else if (PhaseNow == Phase.Idle) DrawBook();
         else
         {
-            ui.Label(Kitchen.RecipeName(dish), 140, 121, 510, 40, 26, Ink, MiddleLeft, true);
+            ui.Label(Kitchen.RecipeName(dish), 140, 121, 155, 40, 22, Ink, MiddleLeft, true);
+            Button("Sacrificio −25% salud máx.", 298, 121, 176, 40, Blush, Sacrifice);
+            Button(Kitchen.Seasoned ? "Ya condimentado" : $"Prohibido ×{Kitchen.ForbiddenStock} · −20 cordura",
+                478, 121, 163, 40, Lilac, Season);
             int remaining = HouseKitchen.MistakeLimit - Kitchen.Mistakes;
             ui.Tint(648, 121, 210, 40, remaining == 1 ? Blush : Lilac);
             ui.Label($"Errores   {Kitchen.Mistakes} / {HouseKitchen.MistakeLimit}", 648, 121, 210, 40, 21, Berry, MiddleCenter, true);
@@ -207,8 +237,48 @@ public sealed class HouseKitchenView : InteractionMenu
                 case Phase.Bake: DrawBake(); break;
                 case Phase.Serve: DrawServe(); break;
             }
+            Button($"Espacio   Respirar {2 - Kitchen.BreathsUsed}/2", 124, 535, 188, 43, Mint, Breathe);
+            Button("V   Vino −40%", 316, 535, 140, 43, Cream, () => Sip(false));
+            Button("Mayús V   Sangre −15 cordura", 460, 535, 228, 43, Lilac, () => Sip(true));
+            Button("Supr   Descartar", 692, 535, 184, 43, Blush, Discard);
         }
         ui.End();
+    }
+
+    private void Breathe()
+    {
+        breathing = Kitchen.TryBreathe();
+        feedback = breathing ? "Respirando…   ·   3 segundos" : "Ya respiraste dos veces en esta preparación.";
+        Draw();
+    }
+
+    private void Discard()
+    {
+        if (!Kitchen.TryDiscardBatch()) return;
+        failed = true;
+        result = "Lote descartado. Puedes empezar otra receta en el fregadero.";
+        Draw();
+    }
+
+    private void Sip(bool blood)
+    {
+        feedback = !Kitchen.TrySipWine(blood) ? "La precisión ya está reforzada." :
+            blood ? "Vino de sangre   ·   Precisión +20%   ·   Cordura −15" : "Vino   ·   Frustración −40%";
+        if (Kitchen.Stopped) Close(); else Draw();
+    }
+
+    private void Sacrifice()
+    {
+        feedback = Kitchen.TrySacrifice() ? "Ingrediente prohibido +1   ·   Salud máxima −25% este mes." :
+            "Ya hiciste un sacrificio este mes.";
+        if (Kitchen.Stopped) Close(); else Draw();
+    }
+
+    private void Season()
+    {
+        feedback = Kitchen.TrySeason() ? "Condimento prohibido añadido   ·   Cordura −20" :
+            Kitchen.Seasoned ? "Ya condimentaste este plato." : "Necesitas un ingrediente prohibido.";
+        if (Kitchen.Stopped) Close(); else Draw();
     }
 
     private void Button(string text, int x, int y, int w, int h, Color tint, System.Action action)
@@ -221,7 +291,8 @@ public sealed class HouseKitchenView : InteractionMenu
     private void Hint(string hint)
     {
         ui.Tint(124, 474, 752, 53, feedback == null ? Mint : Lilac);
-        ui.Label(feedback ?? hint, 134, 474, 732, 53, 20, feedback == null ? Sage : Berry, MiddleCenter, true);
+        ui.Label(Kitchen.Paused && AtStation ? "Respirando…" : feedback ?? hint, 134, 474, 732, 53, 20,
+            feedback == null ? Sage : Berry, MiddleCenter, true);
     }
 
     private void DrawCabinet()
@@ -231,9 +302,11 @@ public sealed class HouseKitchenView : InteractionMenu
         ui.Label("Mochila", 381, 123, 95, 40, 20, Sage, MiddleLeft, true);
         ui.Icon(Kind.Basket, 489, 126, 32);
         ui.Label("Guardado", 527, 123, 103, 40, 20, Sage, MiddleLeft, true);
-        for (int i = 0; i < Kitchen.IngredientCount; i++)
+        const int perPage = 5;
+        int start = row / perPage * perPage;
+        for (int i = start; i < Mathf.Min(start + perPage, Kitchen.IngredientCount); i++)
         {
-            int index = i, y = 166 + i * 59;
+            int index = i, y = 166 + (i - start) * 59;
             ui.Tint(124, y, 752, 56, row == i ? Mint : Cream);
             ui.Box(139, y + 5, 48, 46, Color.white, bag.ItemIcon(i));
             ui.Label(bag.ItemName(i), 198, y, 140, 56, 21, Ink, MiddleLeft, true);
@@ -244,7 +317,9 @@ public sealed class HouseKitchenView : InteractionMenu
             Button("Retirar", 751, y + 5, 111, 46, row == i && take ? Blush : Lilac,
                 () => { row = index; take = true; Accept(); });
         }
-        Hint("W / S   Cultivo     ·     A / D   Acción     ·     Enter   Mover una unidad");
+        Hint($"W / S   Cultivo {row + 1}/{Kitchen.IngredientCount}     ·     A / D   Acción     ·     Enter   Mover una unidad");
+        Button("<", 125, 480, 50, 41, Cream, () => Move(0, -1));
+        Button(">", 825, 480, 50, 41, Cream, () => Move(0, 1));
     }
 
     private void DrawBook()
@@ -276,7 +351,7 @@ public sealed class HouseKitchenView : InteractionMenu
         ui.Label($"+{Kitchen.Energy(row)} energía", 566, 287, 129, 36, 19, Sage, MiddleLeft, true);
         ui.Icon(Kind.Drop, 700, 288, 34);
         ui.Label($"-{Kitchen.Relief(row)} ansiedad", 739, 287, 124, 36, 19, Berry, MiddleLeft, true);
-        ui.Label($"Satisfacción   {Kitchen.Satisfaction(row)} / 100", 519, 329, 342, 36, 20, Ink, MiddleCenter, true);
+        ui.Label($"Satisfacción base   {Kitchen.Satisfaction(row)}", 519, 329, 342, 36, 20, Ink, MiddleCenter, true);
         bool ready = Kitchen.CanStart(row);
         Button(ready ? "Enter    Preparar" : "Faltan ingredientes", 504, 393, 372, 65, ready ? Blush : Cream, Accept);
         Hint($"W / S   Elegir    ·    Con {HouseKitchen.MistakeLimit} errores pierdes el plato y los ingredientes.");
@@ -364,6 +439,9 @@ public sealed class HouseKitchenView : InteractionMenu
                 () => { row = choice; Accept(); });
             ui.Icon(Garnishes[i], x + 13, 405, 34);
         }
-        Hint("A / D   Elegir el adorno    ·    Enter   Colocar en el plato");
+        ui.Box(476, 365, 264, 17, Cream);
+        ui.Box(608 - 264 * CutTolerance, 365, 528 * CutTolerance, 17, Rgb(0x9BD7AE));
+        needle = ui.Box(472 + 264 * KnifePosition, 364, 8, 19, Berry);
+        Hint("A / D   Elegir adorno    ·    Enter   Colocar al ritmo del pulso verde");
     }
 }

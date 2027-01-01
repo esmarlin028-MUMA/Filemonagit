@@ -9,10 +9,11 @@ public sealed class HouseKitchen
     public int Mistakes { get; private set; }
 
     [Serializable]
-    public sealed class SaveData
+    public sealed class SaveData : CookingSessionManager.BatchSaveData
     {
         public int[] stored;
         public int[] dishes;
+        public int[] completedMonths;
         public Phase phase;
         public int mistakes;
         public int recipeId; // 0 = sin plato. El orden de las recetas se conserva al guardar.
@@ -33,12 +34,16 @@ public sealed class HouseKitchen
     };
 
     private readonly GameManager game;
-    private readonly int[] bag, stored;
+    private readonly int[] bag, stored, silver, gold;
     private readonly int[] dishes = new int[Recipes.Length];
+    private readonly int[] completedMonths = new int[Recipes.Length];
+    private readonly CookingSessionManager.Batch batch = new();
 
-    internal HouseKitchen(int[] quantities, GameManager manager)
+    internal HouseKitchen(int[] quantities, GameManager manager, int[] silver = null, int[] gold = null)
     {
         bag = quantities;
+        this.silver = silver;
+        this.gold = gold;
         stored = new int[bag.Length];
         game = manager;
     }
@@ -54,9 +59,23 @@ public sealed class HouseKitchen
     public int DishCount(int recipe) => dishes[recipe];
     public int Energy(int recipe) => Recipes[recipe].energy;
     public int Relief(int recipe) => Recipes[recipe].relief;
-    public int Required(int recipe, int item) => Recipes[recipe].amounts[item];
+    public int Required(int recipe, int item) =>
+        item < Recipes[recipe].amounts.Length ? Recipes[recipe].amounts[item] : 0;
     public int Stored(int item) => stored[item];
     public int Available(int item) => bag[item] + stored[item];
+    internal int Frustration => game.Stats.Frustration;
+    internal int ForbiddenStock => game.ForbiddenStock;
+    internal int BreathsUsed => batch.BreathsUsed;
+    internal float Precision => batch.Precision;
+    internal bool Seasoned => batch.Seasoned;
+    internal bool Paused => batch.Paused;
+    internal bool Stopped => game.HasEnded || game.Clock.IsStopped;
+    private bool CanAct => CurrentPhase != Phase.Idle && !Stopped && !Paused;
+
+    internal bool TryBreathe() => CanAct && batch.TryBreathe(game.Stats);
+    internal bool TrySipWine(bool blood) => CanAct && batch.TrySipWine(game.Stats, blood);
+    internal bool TrySacrifice() => CanAct && game.TrySacrifice();
+    internal bool TrySeason() => CanAct && batch.TrySeason(game);
 
     public bool TryStore(int item) => Transfer(item, bag, stored);
     public bool TryTake(int item) => Transfer(item, stored, bag);
@@ -84,13 +103,23 @@ public sealed class HouseKitchen
     {
         if (!CanStart(recipe)) return false;
         // Primero la mochila, después las reservas de los gabinetes.
-        for (int i = 0; i < bag.Length; i++)
+        CropQuality quality = CropQuality.Oro;
+        for (int i = 0; i < Recipes[recipe].amounts.Length; i++)
         {
             int amount = Required(recipe, i);
+            if (amount == 0) continue;
             int carried = Math.Min(bag[i], amount);
             bag[i] -= carried;
             stored[i] -= amount - carried;
+            // La mochila y los gabinetes comparten las cuentas de calidad.
+            int best = Math.Min(gold?[i] ?? 0, amount);
+            int second = Math.Min(silver?[i] ?? 0, amount - best);
+            if (best > 0) gold[i] -= best;
+            if (second > 0) silver[i] -= second;
+            if (best + second < amount) quality = CropQuality.Normal;
+            else if (second > 0 && quality == CropQuality.Oro) quality = CropQuality.Plata;
         }
+        batch.Begin(quality);
         ActiveRecipe = recipe;
         CurrentPhase = Phase.Wash;
         return true;
@@ -103,8 +132,15 @@ public sealed class HouseKitchen
     // Ingredients were already taken at the start. A ruined dish cannot be served.
     public bool RegisterMistake()
     {
-        if (CurrentPhase == Phase.Idle || game.HasEnded || game.Clock.IsStopped) return false;
-        if (++Mistakes < MistakeLimit) return false;
+        if (!CanAct) return false;
+        if (CurrentPhase == Phase.Cut) batch.Miss(game.Stats);
+        return ++Mistakes >= MistakeLimit && TryDiscardBatch();
+    }
+
+    public bool TryDiscardBatch()
+    {
+        if (!CanAct) return false;
+        batch.Begin(CropQuality.Normal);
         CurrentPhase = Phase.Idle;
         ActiveRecipe = -1;
         Mistakes = 0;
@@ -113,7 +149,7 @@ public sealed class HouseKitchen
 
     private bool Advance(Phase expected, Phase next)
     {
-        if (CurrentPhase != expected || game.HasEnded || game.Clock.IsStopped) return false;
+        if (CurrentPhase != expected || !CanAct) return false;
         CurrentPhase = next;
         return true;
     }
@@ -122,10 +158,20 @@ public sealed class HouseKitchen
     {
         if (!Advance(Phase.Serve, Phase.Idle)) return "";
         int recipe = ActiveRecipe;
+        var month = game.Clock.CurrentMonth;
+        var used = new System.Collections.Generic.HashSet<CropGroup>();
+        for (int i = 0; i < Recipes[recipe].amounts.Length; i++)
+            if (Required(recipe, i) > 0) used.Add(CropData.GroupFor(i));
+        bool repeat = SatisfactionCalculator.IsRepeat(completedMonths[recipe], month);
+        float score = SatisfactionCalculator.Calculate(Satisfaction(recipe), batch.Quality, used.Count,
+            Seasoned, repeat, month);
+        completedMonths[recipe] |= 1 << ((int)month - 1);
         dishes[recipe]++;
         ActiveRecipe = -1;
         Mistakes = 0;
-        return $"{RecipeName(recipe)} +1 en la mochila.\nPuedes comerlo o venderlo en el Jeep.";
+        batch.Submit(game, score);
+        return $"{RecipeName(recipe)} +1 en la mochila.\n{score:0.#} pts" +
+            (repeat ? $" · Repetición −{ChapterData.RepeatPercent(month)}%" : "");
     }
 
     public bool TryRemoveDish(int recipe, int amount)
@@ -150,28 +196,38 @@ public sealed class HouseKitchen
             relief == 0 ? $"Energía +{gain}" : $"Energía +{gain} · Ansiedad -{relief}";
     }
 
-    internal SaveData Capture() => new()
+    internal SaveData Capture()
     {
-        stored = (int[])stored.Clone(),
-        dishes = (int[])dishes.Clone(),
-        phase = CurrentPhase,
-        mistakes = Mistakes,
-        recipeId = ActiveRecipe + 1
-    };
+        var data = new SaveData
+        {
+            stored = (int[])stored.Clone(), dishes = (int[])dishes.Clone(),
+            completedMonths = (int[])completedMonths.Clone(),
+            phase = CurrentPhase, mistakes = Mistakes, recipeId = ActiveRecipe + 1
+        };
+        batch.Capture(data);
+        return data;
+    }
 
     internal static bool CanRestore(SaveData data, int[] quantities, int maxHarvest)
     {
         // Las partidas anteriores a la casa no tienen datos de cocina.
         int[] stock = data?.stored;
         bool empty = stock == null || stock.Length == 0;
-        if (!empty && stock.Length != quantities.Length) return false;
+        if (!empty && stock.Length != quantities.Length && stock.Length != 5) return false;
         for (int i = 0; i < quantities.Length; i++)
         {
-            int amount = empty ? 0 : stock[i];
+            int amount = empty || i >= stock.Length ? 0 : stock[i];
             if (amount < 0 || quantities[i] < 0 || quantities[i] > maxHarvest - amount)
                 return false;
         }
         if (data == null) return true;
+        if (!data.ValidBatch(data.phase != Phase.Idle)) return false;
+        if (data.completedMonths != null && data.completedMonths.Length != 0)
+        {
+            if (data.completedMonths.Length != Recipes.Length) return false;
+            foreach (int months in data.completedMonths)
+                if (months < 0 || months >= 1 << (int)TimeManager.Month.Noviembre) return false;
+        }
         // En partidas anteriores se comía el plato al emplatarlo.
         if (data.dishes != null && data.dishes.Length != 0)
         {
@@ -191,6 +247,9 @@ public sealed class HouseKitchen
         data?.stored?.CopyTo(stored, 0);
         Array.Clear(dishes, 0, dishes.Length);
         data?.dishes?.CopyTo(dishes, 0);
+        Array.Clear(completedMonths, 0, completedMonths.Length);
+        data?.completedMonths?.CopyTo(completedMonths, 0);
+        batch.Restore(data);
         CurrentPhase = data?.phase ?? Phase.Idle;
         Mistakes = data?.mistakes ?? 0;
         ActiveRecipe = (data?.recipeId ?? 0) - 1;

@@ -96,18 +96,26 @@ La madera aparece en el menú y **X → Semillas** muestra las existencias.
   La ansiedad al empezar determina la velocidad de la franja. De 0 a 33
   se mueve a 1×, de 34 a 66 a 2× y de 67 a 100 a 3×.
 
-La mochila inicial contiene dos semillas de cada especie. La tienda vende las
-seis variedades a 5 monedas por semilla en **3 · Semillas**. La fruta se
-consume, se vende o se procesa con los alicates. Solo se siembran semillas.
+La mochila inicial conserva dos semillas de cada una de las seis especies
+originales. En **3 · Semillas**, el jeep vende a 5 monedas las 26 especies del
+GDD y conserva repollo, fresa y manzano para las recetas y partidas anteriores.
+En el selector de siembra, usa A/D o los botones laterales para cambiar de
+página. Los cultivos del GDD tardan entre uno y tres días jugables.
+
+En una parcela en crecimiento, **Enter** aplica compost normal para cosechar
+Plata. **Mayús + Enter** consume un ingrediente prohibido para obtener Oro y
+genera lixiviados. Solo se admite una aplicación por planta. El manzano
+conserva su ciclo de rebrote. La cocina emplea primero los ingredientes de
+mayor calidad de la reserva conjunta de la mochila y los gabinetes.
 
 El guardado incluye semillas, madera, manzanas, troncos talados, parcelas,
 crecimiento y cada pieza con su estado. Las partidas anteriores conservan
 sus cultivos y equipo y reciben las existencias iniciales de semillas. Se
 ignoran las antiguas cercas automáticas, sin reembolso.
 
-El jeep compra todos los alimentos y ofrece los cinco cultivos y la leche.
-El precio de compra es el doble del de venta. Para ajustar esta regla, cambia
-`PlayerInventory.BuyPrice`. Usa las flechas, WASD o el stick para elegir la
+El jeep compra todos los alimentos. Vende los cultivos a tres veces su valor
+de venta y la leche al doble. Consulta `CropData` para el catálogo, los precios
+y las duraciones. Usa las flechas, WASD o el stick para elegir la
 fila y la columna de 1 o 10 unidades. Confirma con Enter o pulsa el precio.
 
 La bandada comparte **una tirada cada 10 segundos de juego**. Solo el 0 de
@@ -141,7 +149,7 @@ archivo `.meta` con el GUID de Unity. Los recursos existentes mantienen su GUID.
 | `Assets/Scripts/Player/OrchardInventory.cs`, `OrchardInventory.cs.meta` | Parte de PlayerInventory para semillas, transacciones, herramientas y validación del guardado. |
 | `Assets/Scripts/Farming/Woodland.cs`, `Woodland.cs.meta` | Identifica los árboles del mapa y devuelve al terreno el espacio liberado al talar. |
 | `Assets/Scripts/Farming/TreePlot.cs`, `TreePlot.cs.meta` | Colisión, etapas y apariencia del manzano gestionado por GardenPlots. |
-| `Assets/Scripts/UI/SeedMenu.cs` | Plantación de seis especies desde la mochila. |
+| `Assets/Scripts/UI/SeedMenu.cs` | Selector paginado de especies para sembrar desde la mochila. |
 | `Assets/Scripts/Farming/SeedExtractionSession.cs`, `SeedExtractionSession.cs.meta` | Movimiento aleatorio de la barra y contadores independientes. |
 | `Assets/Scripts/UI/SeedExtractionView.cs`, `SeedExtractionView.cs.meta` | Selección, entrada, pausa y resolución de una única transacción por ronda. |
 | `Assets/Scripts/UI/Editor/SeedExtractionTests.cs`, `SeedExtractionTests.cs.meta` | Pruebas del modelo en Edit Mode. |
@@ -177,8 +185,8 @@ Los siguientes archivos completan la integración del ordeño descrita arriba.
    objeto, personaje y cultivo. Solo debe cambiar la hierba libre. Cava tres parcelas
    en L y verifica que no se crea ninguna cerca. Siembra, guarda y vuelve a cargar.
    Verifica que no se duplique ninguna parcela y que el equipo y el inventario coincidan.
-4. Con espacio y saldo suficientes, compra diez tomates por 100 y vende uno por 5.
-   El saldo debe bajar 95 y la mochila ganar nueve tomates. Repite sin dinero
+4. Con espacio y saldo suficientes, compra diez tomates por 150 y vende uno por 5.
+   El saldo debe bajar 145 y la mochila ganar nueve tomates. Repite sin dinero
    y sin existencias. Las operaciones rechazadas deben dejar ambas cifras intactas.
 5. Ejecuta `CrowRaidTests` en EditMode para comprobar las diez tiradas posibles
    sin depender del azar. En el mapa, observa el descenso conjunto de 1,75 s.
